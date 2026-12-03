@@ -44,10 +44,10 @@ return [
 
     // Nhóm thực hiện đồ án, hiện ở trang Giới thiệu. Nhóm thay bằng tên thật.
     'team' => [
-        ['name' => '[TV1]', 'role' => 'Trưởng nhóm · Nền tảng & bảo mật'],
-        ['name' => '[TV2]', 'role' => 'Giao diện & trải nghiệm khách hàng'],
-        ['name' => '[TV3]', 'role' => 'Nghiệp vụ mua hàng'],
-        ['name' => '[TV4]', 'role' => 'Quản trị & thống kê'],
+        ['name' => 'Nguyễn Trường Sơn', 'role' => 'Trưởng nhóm · Nền tảng & bảo mật'],
+        ['name' => 'Nguyễn Thanh Tấn', 'role' => 'Giao diện & trải nghiệm khách hàng'],
+        ['name' => 'Võ Thái Ngọc Trâm', 'role' => 'Nghiệp vụ mua hàng'],
+        ['name' => 'Võ Công Tài', 'role' => 'Quản trị & thống kê'],
     ],
 
     // Mạng xã hội ở footer. Nhóm thay bằng trang thật của mình trong .env nếu có
