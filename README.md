@@ -81,3 +81,4 @@ php vendor/bin/pint           # Chuẩn hóa code style PSR-12
 php artisan optimize:clear    # Xóa cache config/route/view
 php artisan route:list --except-vendor
 ```
+
