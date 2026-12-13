@@ -72,6 +72,7 @@ class Order extends Model
     protected $fillable = [
         'user_id',
         'code',
+        'checkout_token',
         'receiver_name',
         'phone',
         'address',
@@ -161,6 +162,24 @@ class Order extends Model
             && ! $this->is_paid
             && $this->status !== 'cancelled'
             && $this->status !== 'completed';
+    }
+
+    /**
+     * Đơn chuyển khoản mà shop CHƯA nhận được tiền. · [TV4]
+     * Đơn như vậy chưa được xác nhận, giao hay hoàn thành: OrderService::changeStatus() chặn ở server,
+     * trang quản trị ẩn các nút chuyển tiếp và nhắc đối chiếu sao kê trước.
+     */
+    public function waitingForTransfer(): bool
+    {
+        return $this->payment_method === 'bank_transfer' && ! $this->is_paid;
+    }
+
+    /**
+     * Đơn đã hủy nhưng khách đã trả tiền (chuyển khoản xong rồi mới hủy): shop phải hoàn lại tiền cho khách. · [TV4]
+     */
+    public function needsRefund(): bool
+    {
+        return $this->status === 'cancelled' && $this->is_paid;
     }
 
     /**

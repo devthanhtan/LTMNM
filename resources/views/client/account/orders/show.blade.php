@@ -41,6 +41,16 @@
                             <i class="bi bi-telephone" aria-hidden="true"></i>
                             Đơn đã được xác nhận nên không tự hủy được nữa. Cần đổi thông tin, bạn gọi hotline {{ config('shop.hotline') }} nhé.
                         </p>
+                    @elseif ($order->status === 'pending' && $order->is_paid)
+                        <p class="order-detail__hint">
+                            <i class="bi bi-telephone" aria-hidden="true"></i>
+                            Bloomie đã nhận được tiền nên đơn không tự hủy được. Cần hủy đơn và hoàn tiền, bạn gọi hotline {{ config('shop.hotline') }} nhé.
+                        </p>
+                    @elseif ($order->needsRefund())
+                        <p class="order-detail__hint">
+                            <i class="bi bi-cash-coin" aria-hidden="true"></i>
+                            Bạn đã thanh toán {{ format_vnd($order->total) }} cho đơn này. Bloomie sẽ hoàn lại tiền vào tài khoản đã chuyển, cần hỗ trợ bạn gọi hotline {{ config('shop.hotline') }} nhé.
+                        </p>
                     @endif
                 </section>
 

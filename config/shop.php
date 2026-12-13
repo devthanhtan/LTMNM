@@ -45,8 +45,8 @@ return [
     // Nhóm thực hiện đồ án, hiện ở trang Giới thiệu. Nhóm thay bằng tên thật.
     'team' => [
         ['name' => 'Nguyễn Trường Sơn', 'role' => 'Trưởng nhóm · Nền tảng & bảo mật'],
-        ['name' => 'Nguyễn Thanh Tấn', 'role' => 'Giao diện & trải nghiệm khách hàng'],
-        ['name' => 'Võ Thái Ngọc Trâm', 'role' => 'Nghiệp vụ mua hàng'],
+        ['name' => 'Võ Thái Ngọc Trâm', 'role' => 'Giao diện & trải nghiệm khách hàng'],
+        ['name' => 'Nguyễn Thanh Tấn', 'role' => 'Nghiệp vụ mua hàng'],
         ['name' => 'Võ Công Tài', 'role' => 'Quản trị & thống kê'],
     ],
 

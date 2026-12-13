@@ -82,25 +82,25 @@ Dữ liệu chính thức là `database/bloomie.sql`, cách Import xem [README, 
 | Tài khoản | Email | Mật khẩu | Ghi chú |
 |---|---|---|---|
 | Quản trị | admin@bloomie.test | 12345678 | role = admin |
-| Khách demo | khach@bloomie.test | 12345678 | Có 5 đơn đủ trạng thái, 5 sản phẩm yêu thích, 2 đánh giá |
+| Khách demo | khach@bloomie.test | 12345678 | Có 6 đơn (chờ xác nhận, đang giao, hoàn thành, đã hủy), 5 sản phẩm yêu thích, 1 đánh giá |
 | 9 khách khác | `<tên>.<số>@example.com` | 12345678 | Tên nữ tiếng Việt, địa chỉ 2 cấp sau sáp nhập 2025 |
 
 | Bảng | Số dòng trong `bloomie.sql` | Ghi chú |
 |---|---|---|
 | users | 11 | 1 quản trị, 10 khách hàng |
-| categories | 31 | 8 danh mục gốc, 23 danh mục con |
-| products | 40 | 11 nổi bật, 14 đang giảm giá, 8 hàng mới |
-| product_images | 128 | 4 ảnh cho sản phẩm nổi bật, 2 cho phụ kiện, 3 cho còn lại |
-| product_variants | 286 | 11 biến thể hết hàng, 23 biến thể còn 1 đến 4 cái |
+| categories | 34 | 9 danh mục gốc, 25 danh mục con |
+| products | 58 | 11 nổi bật, 30 đang giảm giá |
+| product_images | 174 | Mỗi sản phẩm 3 ảnh, lưu trên Cloudinary |
+| product_variants | 334 | 15 biến thể hết hàng, 21 biến thể còn 1 đến 4 cái |
 | coupons | 3 | BLOOMIE10 (10%, tối đa 100.000₫, đơn từ 300.000₫), FREESHIP (30.000₫, đơn từ 199.000₫), SUMMER50K (50.000₫, đơn từ 599.000₫); dùng được tới hết 31/12/2027 |
-| orders | 49 | 4 chờ xác nhận, 2 đã xác nhận, 4 đang giao, 32 hoàn thành, 7 đã hủy |
-| order_items | 87 | Sản phẩm nổi bật được chọn nhiều hơn để mục "Bán chạy" rõ ràng |
-| reviews | 30 | Chỉ từ đơn hoàn thành; 2 đánh giá spam đang bị ẩn |
-| wishlists | 23 | |
+| orders | 39 | 3 chờ xác nhận, 1 đã xác nhận, 2 đang giao, 26 hoàn thành, 7 đã hủy; 13 đơn chuyển khoản |
+| order_items | 72 | Sản phẩm nổi bật được chọn nhiều hơn để mục "Bán chạy" rõ ràng |
+| reviews | 25 | Chỉ từ đơn hoàn thành; 2 đánh giá spam đang bị ẩn |
+| wishlists | 28 | |
 | contacts | 6 | 3 đã đọc, 3 chưa đọc |
-| migrations | 13 | Có sẵn nên sau khi Import, `php artisan migrate` báo không còn gì để chạy |
+| migrations | 14 | Có sẵn nên sau khi Import, `php artisan migrate` báo không còn gì để chạy |
 
-Doanh thu đơn hoàn thành tăng dần qua 6 tháng, mỗi tháng có đúng 1 đơn hủy, để biểu đồ ở trang Tổng quan có số liệu rõ ràng. Khách demo còn 1 đơn hoàn thành chưa đánh giá để trình diễn chức năng viết đánh giá. Ngày trong file cố định theo lúc xuất (16/10/2026); muốn dời ngày cho khớp hôm demo thì chạy các câu `UPDATE ... DATE_ADD(...)` ở [README, mục Tài khoản và dữ liệu mẫu](../README.md#tài-khoản-và-dữ-liệu-mẫu).
+Đơn hoàn thành rải đều 6 tháng (từ 06/2026 tới 11/2026), tháng nào cũng có đơn hủy, để biểu đồ ở trang Tổng quan có số liệu rõ ràng. Khách demo còn đơn hoàn thành chưa đánh giá để trình diễn chức năng viết đánh giá. Ngày trong file cố định theo lúc xuất (đơn mới nhất ngày 03/12/2026). Đơn mẫu đã khớp các quy tắc thanh toán: đơn chuyển khoản đã xác nhận, đang giao, hoàn thành đều đã thanh toán.
 
 **Seeder kiểu Lab 6** chạy theo thứ tự `UserSeeder`, `CategorySeeder`, `ProductSeeder`, `CouponSeeder`, `OrderSeeder`, `ReviewSeeder`, `WishlistSeeder`, `ContactSeeder`:
 
@@ -223,6 +223,7 @@ Sinh tự động từ `information_schema` của MySQL sau khi chạy migration
 | id | bigint unsigned | Không |  | PK |  |  |
 | user_id | bigint unsigned | Không |  | INDEX | users.id (RESTRICT) |  |
 | code | varchar(20) | Không |  | UNIQUE |  | Mã đơn hiển thị cho khách, VD BL261014K7Q2M |
+| checkout_token | varchar(40) | Có |  | UNIQUE |  | Mã chống đặt trùng: form thanh toán gửi kèm, 2 request cùng mã chỉ tạo 1 đơn. Thêm bằng migration `2026_12_13_085522_add_checkout_token_to_orders_table` |
 | receiver_name | varchar(100) | Không |  |  |  |  |
 | phone | varchar(20) | Không |  |  |  |  |
 | address | varchar(255) | Không |  |  |  |  |

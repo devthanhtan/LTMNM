@@ -15,7 +15,7 @@ Từ ngày 16/10/2026, đồ án được đơn giản hóa về mức kiến th
 - **Service:** chỉ giữ `CartService` và `OrderService`. Service báo lỗi bằng `throw new Exception('...')`, controller bắt bằng `try/catch` rồi trả `back()->withErrors([...])`.
 - **JavaScript:** `getElementById`, `querySelector`, `addEventListener`, `fetch().then()` với `FormData` hoặc JSON, `createElement`, `textContent`, `setInterval`; thuộc tính `onclick`, `onsubmit="return confirm('...')"`, `onchange="this.form.submit()"`; thẻ `<script>` đặt cuối `<body>`.
 - **Giao diện:** Bootstrap 5 và Bootstrap Icons qua CDN, chỉ dùng class và thuộc tính `data-bs-*` có sẵn; CSS thường trong `public/css`.
-- **Ngoại lệ nhóm đã chọn giữ:** `DB::transaction` kèm `lockForUpdate` khi đặt hàng và hủy đơn; Chart.js ở trang Tổng quan; ảnh QR của VietQR; 8 test PHPUnit của đề bài.
+- **Ngoại lệ nhóm đã chọn giữ:** `DB::transaction` kèm `lockForUpdate` khi đặt hàng, hủy đơn, đổi trạng thái đơn và xác nhận thanh toán; cột `orders.checkout_token` UNIQUE chống đặt trùng đơn; Chart.js ở trang Tổng quan; ảnh QR của VietQR; 8 test PHPUnit của đề bài.
 
 ## Không dùng
 

@@ -99,7 +99,10 @@
 
                 @include('client.account.orders._timeline', ['order' => $order])
 
-                @if (count($forwardStatuses) > 0)
+                @if (count($forwardStatuses) > 0 && $order->waitingForTransfer())
+                    {{-- Server cũng chặn trong OrderService::changeStatus(), ẩn nút ở đây chỉ để admin không bấm nhầm --}}
+                    <p class="admin-muted status-actions__done">Đơn chuyển khoản chưa nhận được tiền. Đối chiếu sao kê rồi bấm “Đánh dấu đã thanh toán” ở khung Thanh toán thì mới xác nhận đơn được.</p>
+                @elseif (count($forwardStatuses) > 0)
                     <div class="status-actions">
                         @foreach ($forwardStatuses as $next)
                             <form method="POST" action="{{ route('admin.orders.status', $order) }}" onsubmit="return confirm('Chuyển đơn {{ $order->code }} sang “{{ \App\Models\Order::STATUSES[$next]['label'] }}”?')">
@@ -117,7 +120,7 @@
                 @endif
 
                 @if ($canCancel)
-                    <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="status-cancel" onsubmit="return confirm('Hủy đơn {{ $order->code }}? Hàng sẽ được hoàn lại kho.')">
+                    <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="status-cancel" onsubmit="return confirm('Hủy đơn {{ $order->code }}? Hàng sẽ được hoàn lại kho.{{ $order->is_paid ? ' Khách đã thanh toán '.format_vnd($order->total).', nhớ hoàn tiền cho khách.' : '' }}')">
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="status" value="cancelled">
@@ -136,6 +139,10 @@
                 <span @class(['admin-badge', 'admin-badge--success' => $order->is_paid, 'admin-badge--muted' => ! $order->is_paid])>
                     {{ $order->is_paid ? 'Đã thanh toán' : 'Chưa thanh toán' }}
                 </span>
+
+                @if ($order->needsRefund())
+                    <x-alert type="warning" class="mt-3">Đơn đã hủy nhưng khách đã thanh toán {{ format_vnd($order->total) }}: cần hoàn tiền cho khách.</x-alert>
+                @endif
 
                 @if (! $order->is_paid && $order->status !== 'cancelled')
                     <form method="POST" action="{{ route('admin.orders.paid', $order) }}" class="mt-3" onsubmit="return confirm('Xác nhận đã nhận đủ {{ format_vnd($order->total) }} cho đơn {{ $order->code }}?')">

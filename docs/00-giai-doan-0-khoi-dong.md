@@ -174,6 +174,7 @@ erDiagram
         bigint id PK
         bigint user_id FK
         varchar code UK "BL241014K7Q2M"
+        varchar checkout_token UK "nullable, chống đặt trùng"
         varchar receiver_name
         varchar phone
         varchar address

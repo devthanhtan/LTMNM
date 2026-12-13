@@ -39,6 +39,7 @@ Bạn không có file JavaScript riêng: biểu đồ và vài thao tác nhỏ v
 | GĐ 8.7 | Viết gọn trang quản trị | Ảnh tải lên bằng `move()` vào `public/uploads` thay cho `Storage` và `storage:link`; biến thể quản lý ở trang sửa sản phẩm bằng 3 route và `ProductVariantController` mới; trang Tổng quan viết thẳng trong controller bằng JOIN, GROUP BY, HAVING thay `DashboardService`; lọc danh sách bằng `$request->query()` + `if` thay `when()` và `Validator`; bỏ `withCount`, `withSum`, `whereHas`, scope; xóa `ProductAdminService`, `ImageUploadService`, `admin.js`, `_variant-row` |
 | GĐ 8.8 | Thêm chức năng sao lưu và phục hồi | `Admin\BackupController`, 6 route `admin.backups.*`, view `admin/backups/index`, nhóm menu "Hệ thống", mục "Sao lưu và phục hồi" trong README |
 | GĐ 8.9 | Tài liệu | Câu vấn đáp 21 về sao lưu; ảnh 24 "Quản trị: Sao lưu dữ liệu" vào danh sách ảnh cần chụp |
+| 13/12/2026 | Sửa lỗi nghiệp vụ | Đơn chuyển khoản chưa nhận tiền không xác nhận, giao được; chỉ đơn COD hoàn thành mới tự đánh dấu đã thanh toán; `changeStatus()`, `markPaid()` khóa dòng đơn; nhắc hoàn tiền khi hủy đơn đã thanh toán ([`docs/12` mục 10](12-giai-doan-8-don-gian-hoa.md#10-sửa-lỗi-nghiệp-vụ-sau-buổi-rà-soát-ngày-13122026)) |
 
 ## 3. Giải thích từng nhiệm vụ
 
@@ -123,11 +124,11 @@ Bạn không có file JavaScript riêng: biểu đồ và vài thao tác nhỏ v
 - **File:** `app/Http/Controllers/Admin/OrderController.php`, `app/Http/Requests/Admin/UpdateOrderStatusRequest.php`, 3 view `index`, `show`, `print` trong `resources/views/admin/orders/`; hàm `changeStatus()`, `markPaid()` bạn viết thêm trong `app/Services/OrderService.php` của TV3.
 - **Cách làm:**
   1. `index()`: lọc theo trạng thái và phương thức thanh toán (chỉ nhận khóa có trong `Order::STATUSES`, `Order::PAYMENT_METHODS`), mã đơn `LIKE`, khoảng ngày (kiểm tra dạng `YYYY-MM-DD` bằng `preg_match`). Số đơn của từng tab là **một** câu `GROUP BY status`.
-  2. `show()`: route quản trị tìm đơn theo id, còn trang khách tìm theo mã đơn. View dùng lại `client/account/orders/_timeline`, `_totals` và component `<x-status-badge>` của TV3. Chỉ hiện nút cho trạng thái kế tiếp trong `Order::NEXT_STATUSES[$order->status]`; nút hủy tách riêng vì cần ô lý do.
+  2. `show()`: route quản trị tìm đơn theo id, còn trang khách tìm theo mã đơn. View dùng lại `client/account/orders/_timeline`, `_totals` và component `<x-status-badge>` của TV3. Chỉ hiện nút cho trạng thái kế tiếp trong `Order::NEXT_STATUSES[$order->status]`; đơn chuyển khoản chưa nhận tiền (`Order::waitingForTransfer()`) thì thay các nút bằng câu nhắc đối chiếu sao kê; nút hủy tách riêng vì cần ô lý do, hộp xác nhận nhắc hoàn tiền nếu khách đã thanh toán; khung Thanh toán hiện cảnh báo "cần hoàn tiền" khi `Order::needsRefund()`.
   3. Bấm nút là gửi form `PATCH` tới `admin.orders.status` với ô `status`. `UpdateOrderStatusRequest` chỉ kiểm tra giá trị thuộc 5 trạng thái; chọn hủy thì rule `required_if:status,cancelled` bắt ghi lý do: "Hủy đơn cần ghi lý do để khách nắm được.".
   4. `updateStatus()` gọi `OrderService::changeStatus()` trong `try`. Controller nhận `OrderService` qua hàm khởi tạo nhờ Laravel tự truyền vào.
-  5. Trong `changeStatus()`: chuyển sang hủy thì gọi `OrderService::cancel()` của TV3 để hoàn kho và trả lượt mã giảm giá. Trạng thái khác thì `Order::canChangeTo()` kiểm tra; sai luồng thì `throw new Exception('Không thể chuyển đơn từ “...” sang “...”.')`. Controller `catch` rồi `back()->withErrors(['status' => ...])`. Chuyển sang Hoàn thành thì tự đặt `is_paid = true`, vì với đơn COD lúc đó shipper đã thu tiền.
-  6. `markPaid()` gọi `OrderService::markPaid()`: từ chối đơn đã hủy hoặc đã thanh toán, lỗi trả về khóa `is_paid`. Đánh dấu xong thì mã VietQR ở trang khách tự ẩn, vì `Order::needsTransfer()` của TV3 thấy `is_paid` đã bật.
+  5. Trong `changeStatus()`: chuyển sang hủy thì gọi `OrderService::cancel()` của TV3 để hoàn kho và trả lượt mã giảm giá. Trạng thái khác thì chạy trong `DB::transaction()`: đọc lại đơn bằng `lockForUpdate()` (khách hủy đúng lúc bạn bấm xác nhận thì bên sau thấy trạng thái mới), `Order::canChangeTo()` kiểm tra; sai luồng thì `throw new Exception('Không thể chuyển đơn từ “...” sang “...”.')`; đơn chuyển khoản chưa nhận tiền thì `throw` câu nhắc đối chiếu sao kê. Controller `catch` rồi `back()->withErrors(['status' => ...])`. Chỉ đơn **COD** chuyển sang Hoàn thành mới tự đặt `is_paid = true`, vì lúc đó shipper đã thu tiền; đơn chuyển khoản đã được đánh dấu từ trước.
+  6. `markPaid()` gọi `OrderService::markPaid()`: trong transaction đọc lại đơn bằng `lockForUpdate()`, từ chối đơn đã hủy hoặc đã thanh toán, lỗi trả về khóa `is_paid`. Đánh dấu xong thì mã VietQR ở trang khách tự ẩn, vì `Order::needsTransfer()` của TV3 thấy `is_paid` đã bật.
   7. `print()` mở trang `admin/orders/print` riêng, không dùng layout quản trị. Nút in gọi `onclick="window.print()"`; khối `@media print` trong `admin.css` ẩn nút, bỏ màu nền, vừa khổ A4.
   8. Mọi form đổi trạng thái, hủy, xác nhận thanh toán đều có `onsubmit="return confirm('...')"`.
 - **Kiến thức đã học:** controller nhận Service qua tham số, Form Request (slide chương 4); `try/catch` bắt lỗi như bài PDO của Lab 4; mảng PHP và `in_array`; thuộc tính `onclick` (Lab 3).
@@ -288,7 +289,7 @@ Bạn không có file JavaScript riêng: biểu đồ và vài thao tác nhỏ v
 | Hủy đơn từ trang quản trị | TV3 (`OrderService::cancel()`) | `changeStatus()` gọi `cancel($order, $reason)` với tham số thứ 3 mặc định `false`; không tự trừ, cộng kho ở trang quản trị |
 | Chi tiết đơn | TV3 (`_timeline`, `_totals`, `<x-status-badge>`) | Truyền đúng biến `$order` khi `@include` 2 partial của TV3 |
 | Mã giảm giá | TV3 (`Coupon::checkUsable()`) | Lưu `expires_at` tới 23:59:59, mã viết hoa; không cho sửa `used_count` ở trang quản trị, chỉ `OrderService` được tăng giảm |
-| Xác nhận thanh toán | TV3 (`Order::needsTransfer()`) | Đánh dấu `is_paid` thì mã VietQR ở trang khách tự ẩn |
+| Xác nhận thanh toán | TV3 (`Order::needsTransfer()`, `OrderPolicy::cancel`) | Đánh dấu `is_paid` thì mã VietQR ở trang khách tự ẩn và khách không tự hủy đơn được nữa; đơn chuyển khoản phải được đánh dấu trước khi xác nhận |
 | Sản phẩm hiện ở cửa hàng | TV2 (trang khách) | Slug sinh lại từ tên mỗi lần lưu, nên đổi tên là đổi đường dẫn `/san-pham/{slug}`; `is_active` tắt thì trang khách không hiện; ảnh đứng đầu là ảnh của thẻ sản phẩm |
 | Đánh giá, liên hệ | TV3 (form đánh giá), TV2 (form liên hệ) | Ẩn đánh giá bằng `is_visible`, trang sản phẩm chỉ đọc đánh giá đang hiện; tin liên hệ mới có `is_read` là `false` |
 | Giao diện | TV2 (`app.css`), TV1 (`partials/flash`, `<x-input>`, `<x-alert>`, `active_class()`) | Layout quản trị nạp `app.css` trước `admin.css`; dùng lại token màu, nút `btn-bloom`, component có sẵn thay vì viết mới |
@@ -345,7 +346,8 @@ Các thao tác dưới đây ghi dữ liệu vào CSDL. Trước khi thử, bấ
 **[Câu 19. Đổi trạng thái đơn được kiểm tra ở đâu? Ẩn nút trên giao diện chưa đủ sao?](07-cau-hoi-van-dap.md#câu-19-đổi-trạng-thái-đơn-được-kiểm-tra-ở-đâu-ẩn-nút-trên-giao-diện-chưa-đủ-sao)**
 - Luồng khai báo một chỗ trong `Order::NEXT_STATUSES`; server kiểm lại bằng `Order::canChangeTo()` trong `OrderService::changeStatus()`.
 - Ai sửa HTML hay gửi request bằng công cụ vẫn bị chặn; 2 test số 6 và 7 chứng minh điều này.
-- Đổi trạng thái không khóa dòng; chỉ hủy đơn mới khóa, vì hủy có cộng lại tồn kho.
+- Đổi trạng thái, xác nhận thanh toán và hủy đơn đều khóa dòng đơn: khách hủy đúng lúc admin bấm xác nhận thì bên sau bị chặn, đơn đã hủy không bị ghi đè thành "Đã xác nhận".
+- Đơn chuyển khoản chưa nhận tiền không xác nhận, giao được; chỉ đơn COD hoàn thành mới tự thành đã thanh toán.
 
 **[Câu 20. Tải ảnh sản phẩm lên thế nào cho an toàn? Biến thể quản lý ra sao?](07-cau-hoi-van-dap.md#câu-20-tải-ảnh-sản-phẩm-lên-thế-nào-cho-an-toàn-biến-thể-quản-lý-ra-sao)**
 - `ProductRequest` kiểm tra loại ảnh theo nội dung thật, tối đa 2MB, tối đa 8 ảnh mỗi lần.

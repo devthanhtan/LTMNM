@@ -36,6 +36,7 @@ Trang quản trị đơn hàng của TV4 dùng lại `OrderService` và vài vie
 | 8.5 | Mua hàng bằng form thường | Giỏ hàng, mã giảm giá, yêu thích chuyển từ API JSON sang form thường. Bỏ drawer giỏ hàng, ảnh bay vào giỏ, khóa session `->block()`, file `wishlist.js`. `cart.js` viết lại còn 48 dòng. Nút Đặt hàng tự khóa bằng `onsubmit` |
 | 8.6 | Viết lại service, controller | `CouponService` thành `Coupon::checkUsable()`, `Coupon::label()`; `VietQrService` thành `Order::qrUrl()`, `Order::needsTransfer()`. Service ném `Exception`, controller bắt bằng `try/catch` rồi `back()->withErrors()`. Khóa dòng chỉ còn ở `place()`, `cancel()`, bỏ thử lại 3 lần. Hủy đơn còn 1 ô lý do. Yêu thích dùng `DB::table('wishlists')`. Quyền kiểm tra bằng `abort_unless` trong controller |
 | 8.9 | Tài liệu | Câu 11 tới 15, Luồng 5 tới 10 và phần file của bạn trong `docs/10`, `docs/11` được viết lại theo code mới |
+| 13/12/2026 | Sửa lỗi nghiệp vụ | Chống đặt trùng đơn khi mạng lag bằng `checkout_token` (cột UNIQUE mới); khách không tự hủy đơn đã thanh toán ([`docs/12` mục 10](12-giai-doan-8-don-gian-hoa.md#10-sửa-lỗi-nghiệp-vụ-sau-buổi-rà-soát-ngày-13122026)) |
 
 ## 3. Giải thích từng nhiệm vụ
 
@@ -97,7 +98,7 @@ Trang quản trị đơn hàng của TV4 dùng lại `OrderService` và vài vie
 ### 3.5 Thanh toán và đặt hàng an toàn
 
 - **Mục tiêu:** tạo đơn đúng tiền, trừ đúng tồn kho, kể cả khi 2 khách cùng bấm mua món cuối cùng.
-- **File:** `app/Http/Controllers/Client/CheckoutController.php` hàm `index()`, `store()`; `app/Http/Requests/Client/CheckoutRequest.php`; `app/Services/OrderService.php` hàm `place()`, `buildLines()`, `lockCoupon()`; `resources/views/client/checkout/index.blade.php`, `resources/views/client/checkout/_steps.blade.php`.
+- **File:** `app/Http/Controllers/Client/CheckoutController.php` hàm `index()`, `store()`; `app/Http/Requests/Client/CheckoutRequest.php`; `app/Services/OrderService.php` hàm `place()`, `findPlacedOrder()`, `buildLines()`, `lockCoupon()`; migration `2026_12_13_085522_add_checkout_token_to_orders_table.php`; `resources/views/client/checkout/index.blade.php`, `resources/views/client/checkout/_steps.blade.php`.
 - **Cách làm:**
   1. Route `checkout.index`, `checkout.store` nằm trong nhóm `auth`. Chưa đăng nhập thì về trang đăng nhập; đăng nhập xong `redirect()->intended()` của TV1 đưa khách về lại `/thanh-toan`.
   2. `index()`: giỏ trống thì về route `cart.index` kèm thông báo; form điền sẵn tên, số điện thoại, địa chỉ từ hồ sơ; các lựa chọn thanh toán in từ `Order::PAYMENT_METHODS`.
@@ -107,6 +108,7 @@ Trang quản trị đơn hàng của TV4 dùng lại `OrderService` và vài vie
   6. Tạo đơn bằng `$user->orders()->create([...])` với tiền do server tự tính, mã đơn từ `Order::generateCode()`; tạo từng dòng đơn, trừ kho bằng `decrement('stock', ...)`; có mã thì `increment('used_count')`. Xong transaction thì `CartService::clear()`.
   7. `store()` bắt `Exception`, quay lại trang thanh toán với lỗi khóa `cart` và giữ chữ khách đã nhập bằng `withInput()`.
   8. Nút "Đặt hàng" `#placeOrderButton` nằm ở cột phải, ngoài thẻ form, nên gắn `form="checkoutForm"`. `onsubmit` của form khóa nút này để khách không bấm 2 lần.
+  9. Chống đặt trùng khi mạng lag: `index()` sinh `Str::random(40)` cho ô ẩn `checkout_token`. `place()` gọi `findPlacedOrder()` trước khi đọc giỏ (khách bấm F5 sau khi đơn đã lưu) và ngay sau khi khóa tồn kho (2 request cùng mã chạy cùng lúc); thấy đơn cùng mã thì trả lại đơn đó. Cột `orders.checkout_token` UNIQUE: lọt qua cả 2 lần kiểm tra thì CSDL từ chối đơn thứ 2, service bắt `UniqueConstraintViolationException` rồi trả đơn đã có.
 - **Kiến thức đã học:** transaction là ngoại lệ nhóm chọn giữ, đã học ở học phần Cơ sở dữ liệu; Form Request ở slide chương 4; `try/catch` ở Lab 4; thuộc tính `onsubmit` ở Lab 3 bài tập 03.
 - **Đọc thêm:** [Luồng 7](09-doc-hieu-luong-hoat-dong.md#luong-7) · [OrderService](10-doc-hieu-file-backend.md#be-order-service) · [CheckoutController](10-doc-hieu-file-backend.md#be-checkout-controller) · [kết quả thử khóa tồn kho trên MySQL](04-giai-doan-4-mua-hang.md#8-đã-kiểm-tra).
 
@@ -125,15 +127,15 @@ Trang quản trị đơn hàng của TV4 dùng lại `OrderService` và vài vie
 
 ### 3.7 Đơn hàng của tôi và hủy đơn
 
-- **Mục tiêu:** khách xem lịch sử, tiến trình đơn và tự hủy khi đơn còn "Chờ xác nhận", kho được cộng trả lại.
+- **Mục tiêu:** khách xem lịch sử, tiến trình đơn và tự hủy khi đơn còn "Chờ xác nhận" và chưa thanh toán, kho được cộng trả lại.
 - **File:** `app/Http/Controllers/Client/OrderController.php`, `app/Http/Requests/Client/CancelOrderRequest.php`, `OrderService` hàm `cancel()`; view `client/account/orders/index`, `show`, `_items`, `_timeline`, `_totals` và `resources/views/components/status-badge.blade.php`.
 - **Cách làm:**
   1. `index()` lọc theo tab `?status=`; giá trị lạ không có trong `Order::STATUSES` thì xem tất cả. Mỗi trang 8 đơn, `withQueryString()` giữ tab khi sang trang. Số đơn mỗi tab đếm bằng `DB::table('orders')`, `DB::raw('COUNT(*) AS total')`, `groupBy('status')`.
   2. `show()` gọi `abort_unless(... can('view', $order), 403)`, nạp `items.variant.product` và `coupon`. Đơn hoàn thành thì lấy `reviewedProductIds` để hiện nút "Viết đánh giá" hoặc "Đã đánh giá · Sửa".
   3. `_timeline` vẽ các bước theo `Order::FLOW`, nhãn và icon lấy từ `Order::STATUSES`. `_totals` in số tiền đã chốt trong bảng `orders`, không tính lại. `_items` in dữ liệu snapshot.
   4. Form hủy chỉ hiện trong `@can('cancel', $order)`: một ô `cancelled_reason` bắt buộc, `onsubmit="return confirm(...)"` hỏi lại trước khi gửi.
-  5. `cancel()` kiểm `OrderPolicy::cancel`, tức đúng chủ đơn và đơn còn `pending`, rồi gọi `OrderService::cancel($order, lý do, true)`. Lỗi đưa về khóa `cancelled_reason`.
-  6. `OrderService::cancel()` chạy trong transaction: đọc lại và khóa dòng đơn, kiểm lại trạng thái, đổi sang `cancelled`, cộng trả tồn kho từng dòng còn biến thể, trả lại một lượt `used_count` nếu đơn có mã. Khóa dòng để bấm Hủy 2 lần cũng không hoàn kho 2 lần.
+  5. `cancel()` kiểm `OrderPolicy::cancel`, tức đúng chủ đơn, đơn còn `pending` và chưa thanh toán, rồi gọi `OrderService::cancel($order, lý do, true)`. Lỗi đưa về khóa `cancelled_reason`.
+  6. `OrderService::cancel()` chạy trong transaction: đọc lại và khóa dòng đơn, kiểm lại trạng thái và `is_paid` (khách hủy đơn đã thanh toán thì báo gọi hotline để hủy và hoàn tiền), đổi sang `cancelled`, cộng trả tồn kho từng dòng còn biến thể, trả lại một lượt `used_count` nếu đơn có mã. Khóa dòng để bấm Hủy 2 lần cũng không hoàn kho 2 lần.
 - **Kiến thức đã học:** `COUNT` và `GROUP BY` như Lab 5 bài tập 01; `paginate()` ở slide chương 4 và Lab 6; `@can`, Policy ở slide chương 4; `confirm()` trước khi xóa ở Lab 4 bài tập 05 và Lab 7.
 - **Đọc thêm:** [Luồng 8](09-doc-hieu-luong-hoat-dong.md#luong-8) · [Client\OrderController](10-doc-hieu-file-backend.md#be-client-order-controller) · [Policy](10-doc-hieu-file-backend.md#be-policies).
 
@@ -308,7 +310,7 @@ Câu hỏi và gợi ý trả lời đầy đủ ở [`07-cau-hoi-van-dap.md`, p
 - `OrderService::place()` chạy trong `DB::transaction()`, khóa các biến thể bằng `lockForUpdate()` theo thứ tự id; khách sau chờ rồi đọc được tồn kho đã trừ và nhận câu "vừa hết hàng".
 - Mã giảm giá cũng bị khóa dòng. Biến thể được khóa theo thứ tự id để 2 giỏ chứa cùng vài món không chờ nhau mãi, tức deadlock.
 - Lỗi ném trong transaction thì Laravel tự hủy mọi thay đổi; `CheckoutController::store()` bắt bằng `try/catch`.
-- Bấm Đặt hàng 2 lần thật nhanh: `onsubmit` khóa nút; không còn khóa session nên 2 request tới đúng cùng lúc vẫn có thể tạo 2 đơn, nhưng tồn kho không bao giờ âm ([Luồng 7](09-doc-hieu-luong-hoat-dong.md#luong-7)).
+- Mạng lag, khách bấm F5 hay đặt ở tab khác: `onsubmit` khóa nút; mọi lần gửi mang cùng `checkout_token` nên `place()` trả lại đơn đã tạo; cột UNIQUE là lớp chặn cuối. Thử trên MySQL: 2 request cùng lúc và 1 lần F5 chỉ ra 1 đơn ([Luồng 7](09-doc-hieu-luong-hoat-dong.md#luong-7)).
 
 **Câu 13. Mã giảm giá được kiểm tra những gì, theo thứ tự nào?**
 - Tìm mã sau khi đổi sang chữ in hoa; không có thì báo không tồn tại.
@@ -323,7 +325,7 @@ Câu hỏi và gợi ý trả lời đầy đủ ở [`07-cau-hoi-van-dap.md`, p
 
 **Câu 15. VietQR hoạt động thế nào? Hủy đơn hoàn kho ra sao?**
 - `Order::qrUrl()` chỉ ghép chuỗi link ảnh img.vietqr.io; `Order::needsTransfer()` quyết định có hiện QR.
-- Hủy đơn: `OrderPolicy::cancel` cho phép khi đúng chủ đơn và đơn còn `pending`; `OrderService::cancel()` khóa dòng đơn, cộng lại tồn kho, trả lại một lượt dùng mã.
+- Hủy đơn: `OrderPolicy::cancel` cho phép khi đúng chủ đơn, đơn còn `pending` và chưa thanh toán (đã chuyển khoản thì gọi hotline, nhân viên hủy và hoàn tiền); `OrderService::cancel()` khóa dòng đơn, cộng lại tồn kho, trả lại một lượt dùng mã.
 - Khóa dòng khi hủy để bấm Hủy 2 lần hoặc hủy đúng lúc quản trị xác nhận không làm kho bị cộng 2 lần ([Luồng 8](09-doc-hieu-luong-hoat-dong.md#luong-8)).
 
 **Câu hỏi thêm nên chuẩn bị** (mục [Ngoài 21 câu](07-cau-hoi-van-dap.md#ngoài-21-câu-ai-trong-nhóm-cũng-nên-trả-lời-được)):

@@ -30,9 +30,12 @@
 
         <div class="checkout__layout">
             {{-- onsubmit: khóa nút "Đặt hàng" ngay khi gửi form để khách không bấm 2 lần tạo 2 đơn.
-                 Nút nằm ở cột bên phải (ngoài thẻ form) nên phải tìm bằng id --}}
+                 Nút nằm ở cột bên phải (ngoài thẻ form) nên phải tìm bằng id.
+                 Khóa nút chỉ là lớp ngoài: khách bấm F5 hay đặt ở tab khác thì ô ẩn checkout_token chặn ở server --}}
             <form id="checkoutForm" method="POST" action="{{ route('checkout.store') }}" class="checkout__form" novalidate onsubmit="document.getElementById('placeOrderButton').disabled = true">
                 @csrf
+                {{-- old(): form bị trả về vì lỗi (hết hàng, sai số điện thoại...) thì giữ mã cũ, vì đơn chưa được tạo --}}
+                <input type="hidden" name="checkout_token" value="{{ old('checkout_token', $checkoutToken) }}">
 
                 <div class="bloom-card">
                     <h2 class="card-title">Thông tin nhận hàng</h2>

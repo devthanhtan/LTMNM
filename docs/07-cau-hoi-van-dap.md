@@ -106,7 +106,7 @@
 
 **Chỉ vào code:** `app/Services/OrderService.php`, hàm `place()`, `buildLines()`, `lockCoupon()` · `app/Http/Controllers/Client/CheckoutController.php`, hàm `store()`.
 
-**Hỏi thêm: một khách bấm "Đặt hàng" 2 lần thật nhanh thì sao?** Form thanh toán có `onsubmit` khóa nút Đặt hàng ngay lần bấm đầu nên thường chỉ gửi 1 lần. Trước Giai đoạn 8 route còn khóa session để 2 request chạy lần lượt; nay bỏ cho đúng mức đã học, nên nếu 2 request vẫn tới đúng cùng lúc thì có thể tạo 2 đơn. Tồn kho thì không bao giờ âm vì đã khóa dòng.
+**Hỏi thêm: mạng lag, khách bấm "Đặt hàng" rồi bấm F5 hoặc đặt lại ở tab khác thì có ra 2 đơn không?** Không. Có 3 lớp chặn. (1) `onsubmit` khóa nút Đặt hàng ngay lần bấm đầu. (2) Mỗi lần mở trang thanh toán, `CheckoutController::index()` sinh một mã ngẫu nhiên 40 ký tự `Str::random(40)` đặt trong ô ẩn `checkout_token`; mọi lần gửi lại form đều mang cùng mã này. `OrderService::place()` tìm đơn đã có mã đó: request đến sau khi đơn đã tạo thì nhận lại đơn cũ; 2 request đến **cùng lúc** thì request sau chờ ở câu khóa tồn kho, xong mới kiểm tra mã nên thấy đơn của request trước và trả đơn đó, không báo nhầm "hết hàng". (3) Cột `orders.checkout_token` là `UNIQUE`, nên dù 2 request lọt qua cùng lúc, CSDL cũng từ chối đơn thứ 2; service bắt `UniqueConstraintViolationException` rồi trả đơn đã có, transaction tự ROLLBACK nên không trừ kho lần 2. Đã thử trên MySQL với 2 server chạy song song: 2 request cùng lúc và 1 lần F5 chỉ ra 1 đơn, kho trừ đúng 1 lần; bỏ ô mã đi thì ra 2 đơn.
 
 ### Câu 13. Mã giảm giá được kiểm tra những gì, theo thứ tự nào?
 
@@ -126,11 +126,15 @@
 
 ### Câu 15. VietQR hoạt động thế nào? Hủy đơn hoàn kho ra sao?
 
-**Gợi ý trả lời:** `Order::qrUrl()` chỉ ghép chuỗi đường dẫn ảnh của dịch vụ img.vietqr.io gồm mã ngân hàng, số tài khoản lấy từ `.env`, số tiền và nội dung là mã đơn; không cài thư viện. `Order::needsTransfer()` quyết định có hiện mã QR không: đơn chuyển khoản, chưa thanh toán, chưa hủy, chưa hoàn thành. Khách quét bằng app ngân hàng là số tiền, nội dung đã điền sẵn; quản trị đối chiếu sao kê rồi bấm "Đánh dấu đã thanh toán". Hủy đơn: form có một ô lý do; `OrderController::cancel()` kiểm tra `OrderPolicy::cancel()`; `OrderService::cancel()` chạy trong transaction, khóa dòng đơn, kiểm tra lại đơn còn "Chờ xác nhận", cộng lại tồn kho từng dòng, trả lại 1 lượt dùng mã giảm giá.
+**Gợi ý trả lời:** `Order::qrUrl()` chỉ ghép chuỗi đường dẫn ảnh của dịch vụ img.vietqr.io gồm mã ngân hàng, số tài khoản lấy từ `.env`, số tiền và nội dung là mã đơn; không cài thư viện. `Order::needsTransfer()` quyết định có hiện mã QR không: đơn chuyển khoản, chưa thanh toán, chưa hủy, chưa hoàn thành. Khách quét bằng app ngân hàng là số tiền, nội dung đã điền sẵn; quản trị đối chiếu sao kê rồi bấm "Đánh dấu đã thanh toán". Hủy đơn: form có một ô lý do; `OrderController::cancel()` kiểm tra `OrderPolicy::cancel()` (đúng chủ đơn, đơn còn "Chờ xác nhận" và **chưa thanh toán**); `OrderService::cancel()` chạy trong transaction, khóa dòng đơn, kiểm tra lại trạng thái và `is_paid`, cộng lại tồn kho từng dòng, trả lại 1 lượt dùng mã giảm giá.
 
 **Chỉ vào code:** `app/Models/Order.php`, hàm `qrUrl()`, `needsTransfer()` · `app/Services/OrderService.php`, hàm `cancel()`. Test: `test_cancelling_pending_order_restores_stock_and_coupon_usage`.
 
 **Hỏi thêm: sao phải khóa dòng khi hủy đơn?** Bấm Hủy 2 lần liên tiếp, hoặc khách hủy đúng lúc quản trị xác nhận, thì request sau phải chờ rồi thấy trạng thái mới; nếu không, kho có thể bị cộng 2 lần.
+
+**Hỏi thêm: khách đã chuyển khoản rồi muốn hủy thì sao?** Khách không tự hủy được: `OrderPolicy::cancel()` trả `false` khi `is_paid` đã bật nên form hủy bị ẩn, gửi thẳng request thì nhận 403; trang đơn hiện câu "Bloomie đã nhận được tiền nên đơn không tự hủy được", mời gọi hotline. Vì hủy đơn đã trả tiền kéo theo hoàn tiền, việc này do nhân viên làm: admin hủy ở trang quản trị thì hộp xác nhận, thông báo sau khi hủy và khung Thanh toán đều nhắc "cần hoàn X₫" (`Order::needsRefund()`: đã hủy mà `is_paid` vẫn bật); trang đơn của khách báo "Bloomie sẽ hoàn lại tiền".
+
+**Hỏi thêm: khách chuyển khoản mà mạng lag, chưa thấy đơn đổi sang "Đã thanh toán" thì sao?** Tiền đi qua ngân hàng chứ không qua website, nên lag phía website không làm mất tiền. Website không tự đọc sao kê: nhân viên đối chiếu sao kê theo nội dung chuyển khoản (chính là mã đơn) rồi bấm "Đánh dấu đã thanh toán"; tới lúc đó trang đơn vẫn hiện mã QR và "Chưa thanh toán", nên khách cần chờ xác nhận chứ không chuyển lại. Lỡ chuyển 2 lần thì nhân viên thấy 2 giao dịch cùng mã đơn trên sao kê và hoàn lại khoản thừa. Đơn chuyển khoản chưa được đánh dấu thanh toán thì không xác nhận, không giao được (câu 19).
 
 ## TV4 · Quản trị và thống kê
 
@@ -160,11 +164,11 @@
 
 ### Câu 19. Đổi trạng thái đơn được kiểm tra ở đâu? Ẩn nút trên giao diện chưa đủ sao?
 
-**Gợi ý trả lời:** Luồng được định nghĩa một chỗ trong mảng `Order::NEXT_STATUSES`: chờ xác nhận, đã xác nhận, đang giao, hoàn thành; chỉ hủy được khi chưa giao. Giao diện chỉ hiện nút hợp lệ, nhưng ai đó sửa HTML hoặc gửi request bằng công cụ vẫn gửi được trạng thái sai, nên server luôn kiểm tra lại: `OrderService::changeStatus()` gọi `Order::canChangeTo()`, sai luồng thì `throw new Exception(...)`; `Admin\OrderController::updateStatus()` bắt lỗi và hiện câu "Không thể chuyển đơn từ ... sang ...". Đơn chuyển sang hoàn thành thì tự đánh dấu đã thanh toán, vì với đơn COD đó là lúc người giao hàng đã thu tiền; hủy đơn dùng lại `cancel()` của TV3 để hoàn kho.
+**Gợi ý trả lời:** Luồng được định nghĩa một chỗ trong mảng `Order::NEXT_STATUSES`: chờ xác nhận, đã xác nhận, đang giao, hoàn thành; chỉ hủy được khi chưa giao. Giao diện chỉ hiện nút hợp lệ, nhưng ai đó sửa HTML hoặc gửi request bằng công cụ vẫn gửi được trạng thái sai, nên server luôn kiểm tra lại: `OrderService::changeStatus()` gọi `Order::canChangeTo()`, sai luồng thì `throw new Exception(...)`; `Admin\OrderController::updateStatus()` bắt lỗi và hiện câu "Không thể chuyển đơn từ ... sang ...". Đơn **COD** chuyển sang hoàn thành thì tự đánh dấu đã thanh toán, vì đó là lúc người giao hàng đã thu tiền. Đơn **chuyển khoản** chưa nhận tiền (`Order::waitingForTransfer()`) thì không xác nhận, giao hay hoàn thành được: server báo "Đơn ... chọn chuyển khoản nhưng Bloomie chưa nhận được tiền...", trang quản trị ẩn các nút chuyển tiếp và nhắc đối chiếu sao kê trước. Hủy đơn dùng lại `cancel()` của TV3 để hoàn kho.
 
 **Chỉ vào code:** `app/Models/Order.php`, hằng `NEXT_STATUSES`, hàm `canChangeTo()` · `app/Services/OrderService.php`, hàm `changeStatus()` · `app/Http/Controllers/Admin/OrderController.php`, hàm `updateStatus()`. Test: `test_rejects_skipping_a_step_in_the_flow`, `test_rejects_moving_completed_order_backwards`.
 
-**Hỏi thêm: sao đổi trạng thái không khóa dòng mà hủy đơn lại khóa?** Hủy đơn cộng lại tồn kho nên nếu chạy 2 lần sẽ cộng kho 2 lần, phải khóa. Đổi trạng thái chỉ sửa một cột của một đơn, sai luồng thì đã có `canChangeTo()` chặn.
+**Hỏi thêm: khách hủy đúng lúc admin bấm "Xác nhận" thì sao?** `cancel()`, `changeStatus()` và `markPaid()` đều chạy trong `DB::transaction()` và đọc lại đơn bằng `lockForUpdate()` trước khi kiểm tra. Bên đến sau phải chờ bên kia xong rồi kiểm tra trên trạng thái mới nhất: khách hủy trước thì admin nhận lỗi "Không thể chuyển đơn từ “Đã hủy” sang “Đã xác nhận”", đơn không bị xác nhận trong khi kho đã được hoàn. Trước khi sửa (13/12/2026) chỉ `cancel()` khóa dòng, còn `changeStatus()` kiểm tra trên dữ liệu đọc lúc đầu request nên có thể ghi đè một đơn vừa bị hủy.
 
 ### Câu 20. Tải ảnh sản phẩm lên thế nào cho an toàn? Biến thể quản lý ra sao?
 

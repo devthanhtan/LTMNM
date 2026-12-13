@@ -91,7 +91,14 @@ class OrderController extends Controller
             return back()->withErrors(['status' => $e->getMessage()]);
         }
 
-        return back()->with('success', "Đơn {$order->code} đã chuyển sang “{$order->statusLabel()}”.");
+        $message = "Đơn {$order->code} đã chuyển sang “{$order->statusLabel()}”.";
+
+        // Hủy đơn khách đã trả tiền: nhắc nhân viên hoàn tiền
+        if ($order->needsRefund()) {
+            $message .= ' Khách đã thanh toán '.format_vnd($order->total).', nhớ hoàn tiền cho khách.';
+        }
+
+        return back()->with('success', $message);
     }
 
     public function markPaid(Order $order): RedirectResponse

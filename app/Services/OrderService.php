@@ -8,6 +8,7 @@ use App\Models\ProductVariant;
 use App\Models\User;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -26,12 +27,27 @@ class OrderService
 
     /**
      * Tạo đơn từ giỏ hàng hiện tại, trừ tồn kho, tăng lượt dùng mã giảm giá, rồi xóa giỏ.
-     * $shipping là dữ liệu đã qua CheckoutRequest: receiver_name, phone, address, note, payment_method.
+     * $shipping là dữ liệu đã qua CheckoutRequest: receiver_name, phone, address, note, payment_method, checkout_token.
+     *
+     * Chống đặt trùng: khách bấm "Đặt hàng", mạng lag nên bấm F5 hoặc đặt lại ở tab khác thì các request đều mang
+     * CÙNG một checkout_token (mã sinh ra khi mở trang thanh toán). Chỉ request đầu tạo đơn; request sau nhận lại
+     * chính đơn đó, không tạo đơn thứ 2 và không trừ kho lần nữa.
      *
      * @throws Exception giỏ trống, sản phẩm hết hàng, mã giảm giá không còn dùng được
      */
     public function place(User $user, array $shipping): Order
     {
+        $token = $shipping['checkout_token'] ?? null;
+
+        // Request trước đã đặt xong (giỏ đã bị xóa) rồi khách mới gửi lại form: trả lại đơn đã tạo
+        $placedOrder = $this->findPlacedOrder($user, $token);
+
+        if ($placedOrder !== null) {
+            $this->cart->clear();
+
+            return $placedOrder;
+        }
+
         $items = $this->cart->items();
 
         if ($items === []) {
@@ -40,69 +56,101 @@ class OrderService
 
         $couponCode = $this->cart->couponCode();
 
-        $order = DB::transaction(function () use ($user, $shipping, $items, $couponCode) {
-            // SELECT ... FOR UPDATE: khóa các dòng biến thể tới khi transaction kết thúc.
-            // VÌ SAO: 2 khách cùng bấm đặt món cuối cùng thì khách sau phải CHỜ ở câu lệnh này tới khi khách trước
-            // xong, rồi mới đọc được tồn kho đã bị trừ, nên không thể cùng mua 1 chiếc (race condition) làm tồn kho âm.
-            // orderBy('id'): mọi giao dịch khóa các dòng theo cùng một thứ tự, tránh 2 giỏ chéo nhau khóa chờ nhau (deadlock).
-            $variants = ProductVariant::with('product')
-                ->whereIn('id', array_keys($items))
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('id');
+        try {
+            $order = DB::transaction(function () use ($user, $shipping, $items, $couponCode, $token) {
+                // SELECT ... FOR UPDATE: khóa các dòng biến thể tới khi transaction kết thúc.
+                // VÌ SAO: 2 khách cùng bấm đặt món cuối cùng thì khách sau phải CHỜ ở câu lệnh này tới khi khách trước
+                // xong, rồi mới đọc được tồn kho đã bị trừ, nên không thể cùng mua 1 chiếc (race condition) làm tồn kho âm.
+                // orderBy('id'): mọi giao dịch khóa các dòng theo cùng một thứ tự, tránh 2 giỏ chéo nhau khóa chờ nhau (deadlock).
+                $variants = ProductVariant::with('product')
+                    ->whereIn('id', array_keys($items))
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
 
-            $lines = $this->buildLines($items, $variants);
+                // 2 request trùng chạy CÙNG LÚC: request sau chờ ở câu khóa trên tới khi request trước tạo đơn xong.
+                // Đọc lại thấy mã đã có đơn thì trả đơn đó luôn, trước khi kiểm tra kho (kho đã bị chính đơn đó trừ,
+                // kiểm tra nữa sẽ báo nhầm "hết hàng" cho khách dù đơn đã đặt thành công)
+                $placedOrder = $this->findPlacedOrder($user, $token);
 
-            $subtotal = 0;
+                if ($placedOrder !== null) {
+                    return $placedOrder;
+                }
 
-            foreach ($lines as $line) {
-                $subtotal += $line['price'] * $line['quantity'];
+                $lines = $this->buildLines($items, $variants);
+
+                $subtotal = 0;
+
+                foreach ($lines as $line) {
+                    $subtotal += $line['price'] * $line['quantity'];
+                }
+
+                $coupon = $this->lockCoupon($couponCode, $subtotal);
+                $discount = 0;
+                $couponId = null;
+
+                if ($coupon !== null) {
+                    $discount = $coupon->calculateDiscount($subtotal);
+                    $couponId = $coupon->id;
+                }
+
+                $shippingFee = $this->cart->shippingFeeFor($subtotal - $discount);
+
+                // Tiền do server tự tính lại từ giá trong CSDL, không lấy con số nào trình duyệt gửi lên
+                $order = $user->orders()->create([
+                    'code' => Order::generateCode(),
+                    'checkout_token' => $token,
+                    'receiver_name' => $shipping['receiver_name'],
+                    'phone' => $shipping['phone'],
+                    'address' => $shipping['address'],
+                    'note' => $shipping['note'] ?? null,
+                    'payment_method' => $shipping['payment_method'],
+                    'subtotal' => $subtotal,
+                    'discount' => $discount,
+                    'shipping_fee' => $shippingFee,
+                    'total' => $subtotal - $discount + $shippingFee,
+                    'coupon_id' => $couponId,
+                ]);
+
+                foreach ($lines as $line) {
+                    $order->items()->create($line);
+
+                    // UPDATE product_variants SET stock = stock - ? WHERE id = ?
+                    $variants[$line['product_variant_id']]->decrement('stock', $line['quantity']);
+                }
+
+                if ($coupon !== null) {
+                    $coupon->increment('used_count');
+                }
+
+                return $order;
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            // Lớp chặn cuối cùng: cột checkout_token là UNIQUE nên CSDL không cho lưu đơn thứ 2 cùng mã.
+            // Transaction đã tự ROLLBACK (không trừ kho), chỉ cần trả lại đơn đã có
+            $order = $this->findPlacedOrder($user, $token);
+
+            if ($order === null) {
+                throw $e;
             }
-
-            $coupon = $this->lockCoupon($couponCode, $subtotal);
-            $discount = 0;
-            $couponId = null;
-
-            if ($coupon !== null) {
-                $discount = $coupon->calculateDiscount($subtotal);
-                $couponId = $coupon->id;
-            }
-
-            $shippingFee = $this->cart->shippingFeeFor($subtotal - $discount);
-
-            // Tiền do server tự tính lại từ giá trong CSDL, không lấy con số nào trình duyệt gửi lên
-            $order = $user->orders()->create([
-                'code' => Order::generateCode(),
-                'receiver_name' => $shipping['receiver_name'],
-                'phone' => $shipping['phone'],
-                'address' => $shipping['address'],
-                'note' => $shipping['note'] ?? null,
-                'payment_method' => $shipping['payment_method'],
-                'subtotal' => $subtotal,
-                'discount' => $discount,
-                'shipping_fee' => $shippingFee,
-                'total' => $subtotal - $discount + $shippingFee,
-                'coupon_id' => $couponId,
-            ]);
-
-            foreach ($lines as $line) {
-                $order->items()->create($line);
-
-                // UPDATE product_variants SET stock = stock - ? WHERE id = ?
-                $variants[$line['product_variant_id']]->decrement('stock', $line['quantity']);
-            }
-
-            if ($coupon !== null) {
-                $coupon->increment('used_count');
-            }
-
-            return $order;
-        });
+        }
 
         $this->cart->clear();
 
         return $order;
+    }
+
+    /**
+     * Đơn của khách đã được tạo bằng mã chống đặt trùng này chưa. Không có mã thì coi như chưa.
+     */
+    private function findPlacedOrder(User $user, ?string $token): ?Order
+    {
+        if ($token === null) {
+            return null;
+        }
+
+        return Order::where('user_id', $user->id)->where('checkout_token', $token)->first();
     }
 
     /**
@@ -122,6 +170,11 @@ class OrderService
 
             if ($byCustomer && $order->status !== 'pending') {
                 throw new Exception('Đơn hàng đã được xác nhận nên không tự hủy được nữa. Bạn gọi hotline '.config('shop.hotline').' để Bloomie hỗ trợ nhé.');
+            }
+
+            // Khách đã chuyển khoản thì hủy đơn kéo theo việc hoàn tiền: phải qua nhân viên, khách không tự hủy
+            if ($byCustomer && $order->is_paid) {
+                throw new Exception('Đơn đã được thanh toán nên không tự hủy được. Bạn gọi hotline '.config('shop.hotline').' để Bloomie hủy đơn và hoàn tiền nhé.');
             }
 
             if (! $byCustomer && ! $order->canChangeTo('cancelled')) {
@@ -155,7 +208,7 @@ class OrderService
      * (VD từ "Đang giao" quay về "Chờ xác nhận") cũng bị chặn, không chỉ dựa vào việc ẩn nút trên giao diện.
      * Chuyển sang "Đã hủy" thì đi qua cancel() để hoàn kho và trả lượt mã giảm giá.
      *
-     * @throws Exception chuyển sai luồng
+     * @throws Exception chuyển sai luồng, hoặc đơn chuyển khoản chưa nhận được tiền
      */
     public function changeStatus(Order $order, string $next, ?string $reason = null): Order
     {
@@ -163,20 +216,32 @@ class OrderService
             return $this->cancel($order, $reason ?? 'Quản trị viên hủy đơn.');
         }
 
-        if (! $order->canChangeTo($next)) {
-            throw new Exception('Không thể chuyển đơn từ “'.$order->statusLabel().'” sang “'.Order::STATUSES[$next]['label'].'”.');
-        }
+        return DB::transaction(function () use ($order, $next) {
+            // Đọc lại đơn và khóa dòng giống cancel(): khách hủy đúng lúc admin bấm xác nhận thì bên đến sau phải chờ,
+            // rồi kiểm tra trên trạng thái MỚI NHẤT. Đơn vừa bị hủy (kho đã hoàn) thì không xác nhận được nữa
+            $order = Order::lockForUpdate()->findOrFail($order->id);
 
-        $order->status = $next;
+            if (! $order->canChangeTo($next)) {
+                throw new Exception('Không thể chuyển đơn từ “'.$order->statusLabel().'” sang “'.Order::STATUSES[$next]['label'].'”.');
+            }
 
-        // Đơn COD hoàn thành nghĩa là shipper đã thu tiền khi giao, nên coi như đã thanh toán
-        if ($next === 'completed') {
-            $order->is_paid = true;
-        }
+            // Chuyển khoản: phải nhận được tiền rồi mới xác nhận, giao hàng
+            if ($order->waitingForTransfer()) {
+                throw new Exception('Đơn '.$order->code.' chọn chuyển khoản nhưng Bloomie chưa nhận được tiền. Đối chiếu sao kê rồi bấm “Đánh dấu đã thanh toán” trước khi chuyển sang “'.Order::STATUSES[$next]['label'].'”.');
+            }
 
-        $order->save();
+            $order->status = $next;
 
-        return $order;
+            // Đơn COD hoàn thành nghĩa là shipper đã thu tiền khi giao, nên coi như đã thanh toán.
+            // Đơn chuyển khoản không cần: tới được bước này thì đã được đánh dấu thanh toán từ trước
+            if ($next === 'completed' && $order->payment_method === 'cod') {
+                $order->is_paid = true;
+            }
+
+            $order->save();
+
+            return $order;
+        });
     }
 
     /**
@@ -186,18 +251,23 @@ class OrderService
      */
     public function markPaid(Order $order): Order
     {
-        if ($order->status === 'cancelled') {
-            throw new Exception('Đơn đã hủy nên không đánh dấu thanh toán được.');
-        }
+        return DB::transaction(function () use ($order) {
+            // Khóa dòng đơn: khách hủy đúng lúc admin bấm "Đánh dấu đã thanh toán" thì kiểm tra trên trạng thái mới nhất
+            $order = Order::lockForUpdate()->findOrFail($order->id);
 
-        if ($order->is_paid) {
-            throw new Exception('Đơn này đã được đánh dấu thanh toán từ trước.');
-        }
+            if ($order->status === 'cancelled') {
+                throw new Exception('Đơn đã hủy nên không đánh dấu thanh toán được.');
+            }
 
-        $order->is_paid = true;
-        $order->save();
+            if ($order->is_paid) {
+                throw new Exception('Đơn này đã được đánh dấu thanh toán từ trước.');
+            }
 
-        return $order;
+            $order->is_paid = true;
+            $order->save();
+
+            return $order;
+        });
     }
 
     /**

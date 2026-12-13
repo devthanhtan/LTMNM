@@ -31,6 +31,8 @@ mysql -u root --default-character-set=utf8mb4 websitethoitrang -e "source databa
 php artisan migrate:fresh --seed
 ```
 
+> **Đã cài từ trước ngày 13/12/2026?** Sau khi `git pull`, chạy `php artisan migrate` để thêm cột `orders.checkout_token` (hoặc Import lại `database/bloomie.sql`). Thiếu cột này thì bấm "Đặt hàng" sẽ báo lỗi.
+
 Khởi chạy:
 - **Qua Apache (Laragon):** bấm **Reload** trong Laragon, truy cập `http://websitethoitrang.test` (hoặc `:8080` tùy cổng Apache; cập nhật lại `APP_URL` trong `.env` cho khớp).
 - **Hoặc qua Artisan:** `php artisan serve` → `http://127.0.0.1:8000`.
@@ -69,7 +71,7 @@ Sau khi sửa `.env`, chạy `php artisan optimize:clear`.
 
 ## 5. Kiến trúc & tính năng kỹ thuật
 
-- **Client:** lọc sản phẩm qua query string (`GET`), gợi ý tìm kiếm `/api/tim-kiem/goi-y` (`throttle:60,1`), giỏ hàng session (`CartService`), đặt/hủy đơn dùng `DB::transaction` + `lockForUpdate` (`OrderService`), thanh toán COD & VietQR, phân quyền `OrderPolicy` / `ReviewPolicy`.
+- **Client:** lọc sản phẩm qua query string (`GET`), gợi ý tìm kiếm `/api/tim-kiem/goi-y` (`throttle:60,1`), giỏ hàng session (`CartService`), đặt/hủy đơn dùng `DB::transaction` + `lockForUpdate` (`OrderService`), chống đặt trùng đơn khi mạng lag bằng mã `checkout_token` (cột UNIQUE), thanh toán COD & VietQR (đơn chuyển khoản phải được admin xác nhận đã nhận tiền mới giao; khách đã thanh toán không tự hủy, admin hủy thì được nhắc hoàn tiền), phân quyền `OrderPolicy` / `ReviewPolicy`.
 - **Admin (`/admin`, middleware `auth`, `admin`):** thống kê Chart.js (SQL `JOIN` / `GROUP BY` / `HAVING`), CRUD danh mục, sản phẩm & biến thể, đơn hàng (kiểm tra chuyển trạng thái + in hóa đơn), khách hàng, mã giảm giá, đánh giá, liên hệ, sao lưu & phục hồi `.sql` (`/admin/sao-luu`).
 - **Lưu trữ ảnh ([app/helpers.php](app/helpers.php)):** `upload_image()` gọi Cloudinary REST API bằng `Http::attach()->post()` kèm chữ ký `sha1` (fallback `move()` vào `public/uploads`), `delete_uploaded_image()` xóa đồng bộ trên Cloudinary (bảo vệ thư mục `uploads/brand`). Controller bọc `try/catch` trả lỗi về form.
 

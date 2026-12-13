@@ -6,7 +6,7 @@
 | Đề tài | Website Bán hàng Online, đề tài số 3 trong danh sách gợi ý của file `YeuCau_DoAnCuoiMon_LTMNM_Laravel.docx` |
 | Sản phẩm | Bloomie, cửa hàng thời trang nữ trực tuyến |
 | Phiên bản tài liệu | 1.0, ngày 25/11/2026 |
-| Căn cứ | Mã nguồn sau Giai đoạn 8 (78 route, 10 model, 13 migration, 8 test đạt) |
+| Căn cứ | Mã nguồn sau Giai đoạn 8 và đợt sửa lỗi nghiệp vụ ngày 13/12/2026 (78 route, 10 model, 14 migration, 8 test đạt) |
 | Nhóm thực hiện | TV1 nền tảng và bảo mật · TV2 giao diện và trải nghiệm khách · TV3 nghiệp vụ mua hàng · TV4 quản trị và thống kê |
 
 Tài liệu viết theo bố cục của chuẩn IEEE 830 (Software Requirements Specification), rút gọn cho quy mô đồ án môn học. Mỗi yêu cầu có mã riêng để mục 8 đối chiếu với file đề bài.
@@ -285,10 +285,10 @@ Quy ước cột "Độ ưu tiên": **Bắt buộc** là yêu cầu đề bài �
 | Mã | Yêu cầu | Route | Độ ưu tiên |
 |---|---|---|---|
 | FR-30 | Khách hàng đã đăng nhập mở trang thanh toán, nhập người nhận, số điện thoại, địa chỉ, ghi chú (điền sẵn từ hồ sơ), chọn COD hoặc chuyển khoản. | `checkout.index` | Bắt buộc |
-| FR-31 | Bấm "Đặt hàng": hệ thống kiểm tra lại tồn kho, giá, mã giảm giá trong một transaction có khóa dòng, tạo đơn trạng thái "Chờ xác nhận", trừ tồn kho, tăng lượt dùng mã, xóa giỏ. Nút đặt hàng tự khóa sau khi bấm để không gửi hai lần. | `checkout.store` | Bắt buộc |
+| FR-31 | Bấm "Đặt hàng": hệ thống kiểm tra lại tồn kho, giá, mã giảm giá trong một transaction có khóa dòng, tạo đơn trạng thái "Chờ xác nhận", trừ tồn kho, tăng lượt dùng mã, xóa giỏ. Nút đặt hàng tự khóa sau khi bấm; gửi lại form (bấm F5, đặt ở tab khác, 2 request cùng lúc) chỉ tạo một đơn nhờ mã chống đặt trùng (BR-14). | `checkout.store` | Bắt buộc |
 | FR-32 | Trang đặt hàng thành công hiện mã đơn; đơn chuyển khoản hiện thêm ảnh mã VietQR đã điền sẵn số tiền và nội dung là mã đơn. | `checkout.success` | Bắt buộc |
 | FR-33 | Khách hàng xem danh sách đơn của mình (phân trang 8 đơn, lọc theo trạng thái) và chi tiết từng đơn, kèm thanh tiến trình trạng thái. Xem đơn của người khác nhận lỗi 403. | `account.orders.index`, `account.orders.show` | Bắt buộc |
-| FR-34 | Khách hàng tự hủy đơn khi đơn còn "Chờ xác nhận", bắt buộc nhập lý do; hủy xong tồn kho và lượt dùng mã được hoàn lại. | `account.orders.cancel` | Bắt buộc |
+| FR-34 | Khách hàng tự hủy đơn khi đơn còn "Chờ xác nhận" và chưa thanh toán, bắt buộc nhập lý do; hủy xong tồn kho và lượt dùng mã được hoàn lại. | `account.orders.cancel` | Bắt buộc |
 
 ### 4.5. Yêu thích và đánh giá (TV3)
 
@@ -305,7 +305,7 @@ Quy ước cột "Độ ưu tiên": **Bắt buộc** là yêu cầu đề bài �
 | FR-51 | CRUD danh mục 2 cấp: tên (không trùng), danh mục cha, ảnh, thứ tự; slug tự sinh từ tên. Không xóa danh mục còn danh mục con hoặc còn sản phẩm. | `admin.categories.*` | Bắt buộc |
 | FR-52 | CRUD sản phẩm: tên (không trùng), danh mục, mô tả, chất liệu, giá, giá giảm (phải nhỏ hơn giá), tối đa 8 ảnh (jpg, jpeg, png, webp, mỗi ảnh tối đa 2 MB). Danh sách có tìm theo tên hoặc SKU, lọc danh mục, trạng thái hiển thị, sản phẩm sắp hết hàng; phân trang 15 dòng, giữ bộ lọc khi chuyển trang. Bật tắt hiển thị, xóa từng ảnh. Xóa sản phẩm thì xóa luôn file ảnh đã tải lên. | `admin.products.*` | Bắt buộc |
 | FR-53 | Quản lý biến thể ngay trong trang sửa sản phẩm: thêm (size, màu, mã màu, tồn kho; SKU tự sinh), sửa tồn kho, xóa. | `admin.products.variants.store`, `admin.variants.*` | Bắt buộc |
-| FR-54 | Danh sách đơn hàng: tìm theo mã đơn, tên, số điện thoại; lọc trạng thái, phương thức thanh toán, khoảng ngày; phân trang 15 dòng. Chi tiết đơn: đổi trạng thái theo quy trình BR-04 (hủy phải nhập lý do), đánh dấu đã thanh toán, in hóa đơn. | `admin.orders.*` | Bắt buộc |
+| FR-54 | Danh sách đơn hàng: tìm theo mã đơn, tên, số điện thoại; lọc trạng thái, phương thức thanh toán, khoảng ngày; phân trang 15 dòng. Chi tiết đơn: đổi trạng thái theo quy trình BR-04 (hủy phải nhập lý do; đơn chuyển khoản phải đánh dấu đã thanh toán trước khi xác nhận), đánh dấu đã thanh toán, nhắc hoàn tiền khi hủy đơn đã thanh toán (BR-13), in hóa đơn. | `admin.orders.*` | Bắt buộc |
 | FR-55 | Danh sách khách hàng có tìm kiếm, lọc đang hoạt động hoặc bị khóa, phân trang; xem chi tiết kèm lịch sử đơn; khóa hoặc mở khóa tài khoản khách (không khóa tài khoản admin). | `admin.users.*` | Bắt buộc |
 | FR-56 | CRUD mã giảm giá: mã (chữ hoa, không trùng), loại phần trăm hoặc số tiền cố định, giá trị, mức giảm tối đa, đơn tối thiểu, số lượt tối đa, ngày bắt đầu, ngày hết hạn. | `admin.coupons.*` | Nên có |
 | FR-57 | Danh sách đánh giá có tìm theo sản phẩm, khách, lọc số sao và trạng thái ẩn hiện; ẩn hoặc hiện, xóa đánh giá. | `admin.reviews.*` | Nên có |
@@ -340,7 +340,7 @@ Quy ước cột "Độ ưu tiên": **Bắt buộc** là yêu cầu đề bài �
 1. Khách hàng mở `/thanh-toan`. Hệ thống hiện form người nhận (điền sẵn từ hồ sơ) và tóm tắt giỏ.
 2. Khách hàng nhập thông tin, chọn phương thức thanh toán, bấm "Đặt hàng".
 3. `CheckoutRequest` kiểm tra dữ liệu: họ tên bắt buộc, số điện thoại 10 số bắt đầu bằng 0, địa chỉ từ 10 ký tự, phương thức là `cod` hoặc `bank_transfer`.
-4. `OrderService::place()` mở `DB::transaction`, khóa các biến thể bằng `lockForUpdate()`, kiểm tra từng món còn bán, còn đủ hàng.
+4. `OrderService::place()` kiểm tra mã chống đặt trùng (BR-14), mở `DB::transaction`, khóa các biến thể bằng `lockForUpdate()`, kiểm tra lại mã chống đặt trùng, kiểm tra từng món còn bán, còn đủ hàng.
 5. Nếu có mã giảm giá, khóa dòng mã và kiểm tra lại điều kiện (BR-07), tính tiền giảm.
 6. Tính phí giao hàng trên số tiền sau giảm (BR-05), tạo `orders` và `order_items` (snapshot), trừ tồn kho, tăng lượt dùng mã.
 7. Transaction kết thúc, hệ thống xóa giỏ và chuyển tới `/dat-hang-thanh-cong/{mã đơn}`.
@@ -350,6 +350,7 @@ Quy ước cột "Độ ưu tiên": **Bắt buộc** là yêu cầu đề bài �
 
 - 1a. Chưa đăng nhập: chuyển tới `/dang-nhap`, đăng nhập xong quay lại `/thanh-toan`.
 - 1b. Giỏ trống: quay về giỏ hàng với thông báo "Giỏ hàng của bạn đang trống."
+- 2a. Mạng lag, khách bấm F5 hoặc gửi lại form ở tab khác: form mang cùng `checkout_token`, hệ thống không tạo đơn mới mà chuyển tới trang của đơn đã tạo; tồn kho chỉ bị trừ một lần.
 - 3a. Dữ liệu sai: hiện lỗi dưới từng ô, giữ dữ liệu đã nhập.
 - 4a. Một món vừa hết hàng hoặc không đủ số lượng: transaction hủy, không có gì bị ghi; quay lại với thông báo, ví dụ "Đầm lụa hai dây (M / Đen) chỉ còn 1 sản phẩm."
 - 5a. Mã giảm giá vừa hết lượt hoặc hết hạn: transaction hủy, báo lý do.
@@ -359,12 +360,12 @@ Quy ước cột "Độ ưu tiên": **Bắt buộc** là yêu cầu đề bài �
 | Mục | Nội dung |
 |---|---|
 | Tác nhân | Khách hàng |
-| Điều kiện trước | Đơn thuộc về khách hàng đang đăng nhập (`OrderPolicy::cancel`), đơn đang `pending` |
+| Điều kiện trước | Đơn thuộc về khách hàng đang đăng nhập (`OrderPolicy::cancel`), đơn đang `pending` và chưa thanh toán |
 | Điều kiện sau | Đơn `cancelled`, có lý do; tồn kho được cộng lại; lượt dùng mã giảm 1 |
 
 **Luồng chính:** khách mở chi tiết đơn, nhập lý do hủy, bấm "Hủy đơn" và xác nhận. `OrderService::cancel()` khóa đơn, kiểm tra trạng thái, cộng lại tồn kho từng dòng, giảm lượt dùng mã, lưu lý do. Trang hiện thông báo đã hủy.
 
-**Ngoại lệ:** đơn đã được xác nhận thì báo "Đơn hàng đã được xác nhận nên không tự hủy được nữa. Bạn gọi hotline ..."; đơn của người khác nhận lỗi 403; bỏ trống lý do thì hiện lỗi dưới ô nhập.
+**Ngoại lệ:** đơn đã được xác nhận thì báo "Đơn hàng đã được xác nhận nên không tự hủy được nữa. Bạn gọi hotline ..."; đơn đã thanh toán thì form hủy bị ẩn, trang hiện câu mời gọi hotline để nhân viên hủy và hoàn tiền (gửi thẳng request thì nhận 403); đơn của người khác nhận lỗi 403; bỏ trống lý do thì hiện lỗi dưới ô nhập.
 
 ### UC20. Xử lý đơn hàng (admin)
 
@@ -372,11 +373,11 @@ Quy ước cột "Độ ưu tiên": **Bắt buộc** là yêu cầu đề bài �
 |---|---|
 | Tác nhân | Admin |
 | Điều kiện trước | Đăng nhập với vai trò admin |
-| Điều kiện sau | Trạng thái đơn đổi theo BR-04; đơn COD chuyển sang "Hoàn thành" thì tự đánh dấu đã thanh toán |
+| Điều kiện sau | Trạng thái đơn đổi theo BR-04; đơn COD chuyển sang "Hoàn thành" thì tự đánh dấu đã thanh toán (BR-09) |
 
-**Luồng chính:** admin lọc đơn "Chờ xác nhận", mở chi tiết, chọn trạng thái kế tiếp trong danh sách (chỉ hiện các trạng thái hợp lệ), bấm cập nhật. Với đơn chuyển khoản, admin kiểm tra tài khoản ngân hàng rồi bấm "Đánh dấu đã thanh toán". Admin có thể in hóa đơn.
+**Luồng chính:** admin lọc đơn "Chờ xác nhận", mở chi tiết, chọn trạng thái kế tiếp trong danh sách (chỉ hiện các trạng thái hợp lệ), bấm cập nhật. Với đơn chuyển khoản, admin kiểm tra tài khoản ngân hàng rồi bấm "Đánh dấu đã thanh toán"; chỉ sau bước này nút xác nhận mới hiện. Admin có thể in hóa đơn.
 
-**Ngoại lệ:** chọn trạng thái không hợp lệ thì báo "Không thể chuyển đơn từ “...” sang “...”"; chọn hủy mà không nhập lý do thì báo lỗi; đánh dấu thanh toán cho đơn đã hủy hoặc đã thanh toán thì báo lỗi.
+**Ngoại lệ:** chọn trạng thái không hợp lệ thì báo "Không thể chuyển đơn từ “...” sang “...”"; chọn hủy mà không nhập lý do thì báo lỗi; xác nhận đơn chuyển khoản chưa nhận tiền thì báo "Đơn ... chọn chuyển khoản nhưng Bloomie chưa nhận được tiền..."; đánh dấu thanh toán cho đơn đã hủy hoặc đã thanh toán thì báo lỗi; khách vừa hủy đơn đúng lúc admin bấm xác nhận thì admin nhận lỗi chuyển sai luồng; hủy đơn đã thanh toán thì hệ thống nhắc hoàn tiền (BR-13).
 
 ### UC19. CRUD sản phẩm (admin)
 
@@ -441,15 +442,17 @@ Tiền lưu kiểu `DECIMAL(12,0)` (đồng Việt Nam không có phần lẻ), 
 | BR-01 | Giá bán = giá giảm nếu có giá giảm, ngược lại là giá gốc. Giá giảm phải nhỏ hơn giá gốc. | `Product::finalPrice()`, `ProductRequest` |
 | BR-02 | Mỗi biến thể mua tối đa 10 chiếc trong một đơn và không vượt tồn kho. | `config('shop.max_quantity_per_item')`, `CartService` |
 | BR-03 | Giá và tồn kho luôn đọc lại từ CSDL khi xem giỏ và khi đặt hàng; giá trong session không được tin. | `CartService::summary()`, `OrderService::place()` |
-| BR-04 | Trạng thái đơn: Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành. Hủy được ở "Chờ xác nhận" và "Đã xác nhận"; khách hàng chỉ tự hủy ở "Chờ xác nhận". Hoàn thành và Đã hủy là trạng thái cuối. | `Order::NEXT_STATUSES`, `OrderService` |
+| BR-04 | Trạng thái đơn: Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành. Hủy được ở "Chờ xác nhận" và "Đã xác nhận"; khách hàng chỉ tự hủy ở "Chờ xác nhận" khi đơn chưa thanh toán. Đơn chuyển khoản chỉ được xác nhận sau khi đã thanh toán. Hoàn thành và Đã hủy là trạng thái cuối. | `Order::NEXT_STATUSES`, `OrderService`, `OrderPolicy` |
 | BR-05 | Phí giao hàng 30.000₫, miễn phí khi số tiền sau giảm từ 499.000₫. | `config/shop.php`, `CartService::shippingFeeFor()` |
 | BR-06 | Tổng tiền = tạm tính − giảm giá + phí giao hàng. | `OrderService::place()` |
 | BR-07 | Mã giảm giá dùng được khi: đang bật, đã tới ngày bắt đầu, chưa hết hạn, còn lượt, tạm tính đạt đơn tối thiểu. Mã phần trăm không quá 100% và bị chặn bởi mức giảm tối đa; mã cố định từ 1.000₫. | `Coupon::checkUsable()`, `Coupon::calculateDiscount()`, `CouponController` |
 | BR-08 | Hủy đơn thì cộng lại tồn kho và trả lại một lượt dùng mã. | `OrderService::cancel()` |
-| BR-09 | Đơn COD chuyển sang "Hoàn thành" thì tự đánh dấu đã thanh toán; đơn chuyển khoản do admin đánh dấu. | `OrderService::changeStatus()`, `markPaid()` |
+| BR-09 | Chỉ đơn COD chuyển sang "Hoàn thành" mới tự đánh dấu đã thanh toán; đơn chuyển khoản do admin đánh dấu sau khi đối chiếu sao kê, và phải đánh dấu trước khi xác nhận, giao, hoàn thành. | `OrderService::changeStatus()`, `markPaid()`, `Order::waitingForTransfer()` |
 | BR-10 | Doanh thu thống kê chỉ tính đơn "Hoàn thành". | `DashboardController` |
 | BR-11 | Chỉ khách đã mua sản phẩm trong đơn "Hoàn thành" mới được đánh giá, mỗi người một đánh giá cho một sản phẩm; đánh giá bị ẩn không hiện ở trang khách. | `ReviewPolicy::create()` |
 | BR-12 | Không xóa danh mục còn danh mục con hoặc còn sản phẩm; không xóa khách hàng còn đơn hàng; xóa sản phẩm vẫn giữ hóa đơn cũ nhờ snapshot. | Khóa ngoại trong migration, `CategoryController` |
+| BR-13 | Đơn đã thanh toán thì khách không tự hủy; nhân viên hủy và hoàn tiền. Đơn đã hủy mà đã thanh toán được đánh dấu "cần hoàn tiền" ở trang quản trị và trang của khách. | `OrderPolicy::cancel()`, `OrderService::cancel()`, `Order::needsRefund()` |
+| BR-14 | Mỗi lần mở trang thanh toán có một mã chống đặt trùng; mọi lần gửi form cùng mã chỉ tạo một đơn. | `CheckoutController::index()`, `OrderService::place()`, cột `orders.checkout_token` UNIQUE |
 | BR-13 | Danh mục chỉ có 2 cấp: danh mục con không được làm cha. | `CategoryController` |
 | BR-14 | Không khóa tài khoản admin ở trang quản lý khách hàng. | `Admin\UserController::toggle()` |
 
@@ -484,10 +487,11 @@ Tiền lưu kiểu `DECIMAL(12,0)` (đồng Việt Nam không có phần lẻ), 
 
 | Mã | Yêu cầu |
 |---|---|
-| NFR-20 | Đặt hàng và hủy đơn chạy trong `DB::transaction` có `lockForUpdate()`: hai khách cùng mua món cuối thì chỉ một đơn thành công, tồn kho không bao giờ âm. |
+| NFR-20 | Đặt hàng, hủy đơn, đổi trạng thái đơn và xác nhận thanh toán chạy trong `DB::transaction` có `lockForUpdate()`: hai khách cùng mua món cuối thì chỉ một đơn thành công, tồn kho không bao giờ âm; khách hủy đúng lúc admin xác nhận thì bên đến sau bị chặn. |
 | NFR-21 | Lỗi giữa chừng khi đặt hàng thì không có dòng dữ liệu nào bị ghi dở. |
 | NFR-22 | Khóa ngoại có quy tắc `restrict`, `cascade`, `set null` rõ ràng (mục 6.2). |
 | NFR-23 | Admin sao lưu và phục hồi CSDL ngay trên web; trước khi phục hồi luôn tạo bản sao lưu dự phòng. |
+| NFR-24 | Gửi lại form đặt hàng (mạng lag, F5, nhiều tab, 2 request cùng lúc) không tạo đơn trùng: cột `orders.checkout_token` UNIQUE là lớp chặn cuối ở CSDL. |
 
 ### 7.4. Hiệu năng
 
@@ -501,7 +505,7 @@ Tiền lưu kiểu `DECIMAL(12,0)` (đồng Việt Nam không có phần lẻ), 
 
 | Mã | Yêu cầu |
 |---|---|
-| NFR-40 | Cấu trúc bảng khai báo bằng 13 migration; dữ liệu thử sinh bằng factory và seeder (`php artisan migrate:fresh --seed`); dữ liệu mẫu chính thức là `database/bloomie.sql`. |
+| NFR-40 | Cấu trúc bảng khai báo bằng 14 migration; dữ liệu thử sinh bằng factory và seeder (`php artisan migrate:fresh --seed`); dữ liệu mẫu chính thức là `database/bloomie.sql`. |
 | NFR-41 | Cấu hình cửa hàng (phí ship, ngưỡng miễn phí, ngân hàng, hotline) nằm ở `config/shop.php` và `.env`, không viết cứng trong code. |
 | NFR-42 | Code theo PSR-12 (kiểm bằng Laravel Pint), comment tiếng Việt ở đoạn logic quan trọng. |
 | NFR-43 | 8 test PHPUnit của đề bài chạy được bằng `php artisan test` trên SQLite trong bộ nhớ, không đụng CSDL thật. |
@@ -524,7 +528,7 @@ Tiền lưu kiểu `DECIMAL(12,0)` (đồng Việt Nam không có phần lẻ), 
 |---|---|---|---|
 | 3.1 Laravel bản mới nhất | Laravel 13.36, PHP 8.3 | – | Đạt |
 | 3.1 MySQL, Eloquent ORM | 10 model Eloquent, MySQL `websitethoitrang` | 6.2 | Đạt |
-| 3.1 Migration | 13 file trong `database/migrations` | NFR-40 | Đạt |
+| 3.1 Migration | 14 file trong `database/migrations` | NFR-40 | Đạt |
 | 3.1 Seeder, Factory | 9 seeder, 10 factory | NFR-40 | Đạt |
 | 3.1 Blade + Bootstrap, tách giao diện khách và quản trị | `layouts/app`, `layouts/admin`, Bootstrap 5.3.8 | NFR-01 | Đạt |
 | 3.1 Git (khuyến khích) | Repo Git có 11 commit của cả 4 thành viên (TV1: 4, TV2: 3, TV3: 2, TV4: 2) | – | Đạt |
@@ -560,7 +564,7 @@ Tiền lưu kiểu `DECIMAL(12,0)` (đồng Việt Nam không có phần lẻ), 
 | Mã nguồn | Repo Git | Đạt |
 | File CSDL | `database/bloomie.sql` + migration, seeder | Đạt |
 | README | `README.md` | Đạt |
-| Báo cáo `.docx` hoặc `.pdf` | `docs/bao-cao/BaoCao_DoAn_LTMNM_Bloomie.docx` và `.pdf`, 59 trang, cấu trúc theo mục 6.1 | Đạt, cần điền GVHD, lớp, nhóm, MSSV |
+| Báo cáo `.docx` hoặc `.pdf` | `docs/bao-cao/BaoCao_DoAn_LTMNM_Bloomie.docx` và `.pdf`, 60 trang, cấu trúc theo mục 6.1 | Đạt, cần điền GVHD, lớp, nhóm, MSSV |
 | Slide | `docs/bao-cao/Slide_DoAn_LTMNM_Bloomie.pptx` và bản `.pdf` dự phòng, 16 slide | Đạt |
 
 ### 8.4. Việc cần làm trước khi nộp
@@ -591,7 +595,7 @@ Dữ liệu trong `database/bloomie.sql`: 11 tài khoản, 34 danh mục (9 gố
 |---|---|
 | Route (không tính route của gói) | 78: 33 trang khách và xác thực, 45 trang quản trị |
 | Model | 10 |
-| Migration | 13 |
+| Migration | 14 |
 | Form Request | 15 |
 | Policy | 2 (`OrderPolicy`, `ReviewPolicy`) |
 | Middleware tự viết | 2 (`EnsureUserIsAdmin`, `EnsureUserIsActive`) |

@@ -27,10 +27,11 @@ class OrderPolicy
     }
 
     /**
-     * Khách chỉ tự hủy được đơn của mình khi đơn còn "Chờ xác nhận".
+     * Khách chỉ tự hủy được đơn của mình khi đơn còn "Chờ xác nhận" và CHƯA thanh toán.
+     * Đơn đã chuyển khoản mà hủy thì phải hoàn tiền, việc này do nhân viên làm nên khách gọi hotline.
      */
     public function cancel(User $user, Order $order): bool
     {
-        return $order->user_id === $user->id && $order->status === 'pending';
+        return $order->user_id === $user->id && $order->status === 'pending' && ! $order->is_paid;
     }
 }

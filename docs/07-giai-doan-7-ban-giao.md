@@ -171,8 +171,8 @@ Gợi ý use case để đặc tả: TV1 đăng ký, đăng nhập · TV2 lọc 
 | 6 | Thiết kế "Soft Editorial" | Biến màu, phông chữ, bố cục trang chủ, mobile-first | Ảnh 01, 02, 04 | TV2 | 1:00 |
 | 7 | Trải nghiệm mua sắm | Bộ lọc form GET giữ trên URL, gợi ý tìm kiếm, chi tiết sản phẩm | Ảnh 06, 07, 09 | TV2 | 1:00 |
 | 8 | Giỏ hàng và mã giảm giá | Session chỉ lưu id và số lượng, giá luôn đọc lại từ CSDL; thêm vào giỏ bằng `fetch`; 5 điều kiện của mã | Ảnh 10, 11 | TV3 | 1:00 |
-| 9 | Đặt hàng an toàn | Transaction và `lockForUpdate`; 2 người mua món cuối thì người sau phải chờ rồi bị từ chối, tồn kho không âm | Sơ đồ Luồng 7 `docs/09` | TV3 | 1:15 |
-| 10 | VietQR và đơn hàng của khách | QR điền sẵn số tiền và mã đơn; timeline; tự hủy đơn và hoàn kho | Ảnh 13, 15 | TV3 | 0:45 |
+| 9 | Đặt hàng an toàn | Transaction và `lockForUpdate`; 2 người mua món cuối thì người sau phải chờ rồi bị từ chối, tồn kho không âm; mạng lag bấm F5 cũng chỉ ra 1 đơn nhờ `checkout_token` | Sơ đồ Luồng 7 `docs/09` | TV3 | 1:15 |
+| 10 | VietQR và đơn hàng của khách | QR điền sẵn số tiền và mã đơn; timeline; tự hủy đơn chưa thanh toán và hoàn kho; đơn đã chuyển khoản thì gọi hotline để hoàn tiền | Ảnh 13, 15 | TV3 | 0:45 |
 | 11 | Trang quản trị và thống kê | Doanh thu 6 tháng, theo danh mục; JOIN, GROUP BY, HAVING; biểu đồ Chart.js | Ảnh 18 | TV4 | 1:00 |
 | 12 | Quản lý sản phẩm và đơn | Ảnh tải lên bằng `move()`, biến thể, SKU tự sinh; luồng trạng thái kiểm tra ở server; in hóa đơn | Ảnh 20, 21, 22 | TV4 | 1:00 |
 | 13 | Sao lưu và phục hồi | Tạo bản sao lưu `.sql`, tải về, tải lên, phục hồi có tự sao lưu trước; đúng đề cương mục 3.1.4 | Ảnh 24 | TV4 | 1:00 |

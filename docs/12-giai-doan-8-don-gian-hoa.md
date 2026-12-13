@@ -63,7 +63,7 @@ Toàn bộ code đã được kiểm lại bằng lệnh tìm kiếm các từ k
 
 | Ngoại lệ | Ở đâu | Câu giải thích khi vấn đáp |
 |---|---|---|
-| `DB::transaction` kèm `lockForUpdate` | `OrderService::place()`, `OrderService::cancel()` | Đặt hàng đổi cùng lúc 4 bảng nên phải "được cả hoặc không được gì"; khóa dòng tồn kho để 2 khách không cùng mua món cuối cùng. Giao dịch đã học ở học phần Cơ sở dữ liệu |
+| `DB::transaction` kèm `lockForUpdate` | `OrderService::place()`, `cancel()`, từ 13/12/2026 thêm `changeStatus()`, `markPaid()` | Đặt hàng đổi cùng lúc 4 bảng nên phải "được cả hoặc không được gì"; khóa dòng tồn kho để 2 khách không cùng mua món cuối cùng. Giao dịch đã học ở học phần Cơ sở dữ liệu |
 | Chart.js | Cuối trang `admin/dashboard.blade.php` | Thư viện vẽ biểu đồ qua CDN; dữ liệu đưa sang JavaScript bằng `@json`, tức `json_encode` của slide chương 2 |
 | Ảnh mã VietQR | `Order::qrUrl()` | Chỉ ghép chuỗi đường dẫn ảnh của img.vietqr.io, không cài thư viện |
 | 8 test PHPUnit | `tests/Feature/Http/Controllers/` | Lab 6 bài 11 có phần kiểm thử; 8 test đúng các yêu cầu đề bài nhóm |
@@ -119,3 +119,18 @@ liên hệ, khóa tài khoản, in hóa đơn, thống kê doanh thu.
 
 Ảnh trong `docs/screenshots` đã chụp lại theo giao diện sau Giai đoạn 8. Hai ảnh của chức năng đã bỏ (`08-xem-nhanh.jpg`,
 `10-gio-hang-drawer.jpg`) được thay bằng `08-yeu-thich.jpg` và `10-them-vao-gio.jpg`; danh sách đầy đủ ở [`docs/07` mục 1](07-giai-doan-7-ban-giao.md#1-danh-sách-file-theo-thành-viên).
+
+## 10. Sửa lỗi nghiệp vụ sau buổi rà soát ngày 13/12/2026
+
+Rà lại dự án theo các câu thầy hay hỏi khi vấn đáp (2 khách mua món cuối, khách chuyển khoản bị lag...). Tình huống 2 khách mua món cuối đã xử lý đúng từ trước. Bốn lỗi dưới đây được sửa, mỗi lỗi đều đã chạy thử trên bản sao CSDL MySQL; 8/8 test vẫn đạt.
+
+| # | Lỗi | Tình huống | Cách sửa | File | TV |
+|---|---|---|---|---|---|
+| 1 | Đặt trùng đơn | Mạng lag, khách bấm F5 hoặc đặt ở tab khác: 2 request cùng đọc giỏ trước khi giỏ bị xóa nên tạo 2 đơn, trừ kho 2 lần. Nút tự khóa chỉ chặn được trên một trang | Form thanh toán có ô ẩn `checkout_token` (`Str::random(40)`, mỗi lần mở trang một mã); `OrderService::place()` gặp mã đã có đơn thì trả lại đơn đó, kiểm tra cả trước lẫn sau khi khóa tồn kho; cột `orders.checkout_token` UNIQUE là lớp chặn cuối | Migration `2026_12_13_085522_add_checkout_token_to_orders_table`, `OrderService`, `CheckoutController`, `CheckoutRequest`, `client/checkout/index` | TV3 |
+| 2 | Giao đơn chuyển khoản chưa nhận tiền | Admin xác nhận, giao, hoàn thành được đơn chuyển khoản chưa trả tiền; bước Hoàn thành còn tự đánh dấu "Đã thanh toán" cho mọi đơn | `changeStatus()` chặn khi `Order::waitingForTransfer()`; chỉ đơn COD hoàn thành mới tự đánh dấu đã thanh toán; trang quản trị ẩn nút và nhắc đối chiếu sao kê | `OrderService`, `Order`, `admin/orders/show` | TV4 |
+| 3 | Khách đã chuyển khoản tự hủy đơn | `OrderPolicy::cancel` không xét `is_paid`, hủy xong không ai nhớ hoàn tiền | Policy và `cancel()` chặn khách hủy đơn đã thanh toán, mời gọi hotline; admin hủy đơn đã thanh toán thì `Order::needsRefund()` bật cảnh báo "cần hoàn tiền" ở trang quản trị, câu báo hoàn tiền ở trang khách | `OrderPolicy`, `OrderService`, `Order`, `Admin\OrderController`, `admin/orders/show`, `client/account/orders/show` | TV3, TV4 |
+| 4 | Khách hủy đúng lúc admin xác nhận | Chỉ `cancel()` khóa dòng; `changeStatus()` kiểm tra trên dữ liệu cũ nên có thể ghi "Đã xác nhận" đè lên đơn vừa hủy (kho đã hoàn) | `changeStatus()`, `markPaid()` chạy trong `DB::transaction()`, đọc lại đơn bằng `lockForUpdate()` | `OrderService` | TV4 |
+
+Kết quả chạy thử: 2 request đặt hàng cùng lúc (2 server PHP chạy song song, cùng phiên) và 1 lần F5 chỉ ra 1 đơn, kho còn 1 về 0; bỏ ô mã đi thì ra 2 đơn, chứng tỏ lỗi có thật trước khi sửa. Admin gửi "Đã xác nhận" cho đơn chuyển khoản chưa trả tiền bị chặn; khách gửi form hủy đơn đã thanh toán nhận 403; admin hủy đơn đó thì hoàn kho và hiện nhắc hoàn tiền ở cả 2 phía; xác nhận hay đánh dấu thanh toán một đơn vừa bị khách hủy đều bị chặn.
+
+Máy đã cài trước ngày này chạy `php artisan migrate` (chỉ thêm cột, không xóa dữ liệu) hoặc Import lại `database/bloomie.sql`.

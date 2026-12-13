@@ -26,6 +26,8 @@ class CheckoutRequest extends FormRequest
             'address' => 'required|string|min:10|max:255',
             'note' => 'nullable|string|max:500',
             'payment_method' => 'required|in:cod,bank_transfer',
+            // Mã chống đặt trùng do CheckoutController::index sinh ra, nằm trong ô ẩn của form
+            'checkout_token' => 'nullable|alpha_num|size:40',
         ];
     }
 

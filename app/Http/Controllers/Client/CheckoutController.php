@@ -10,6 +10,7 @@ use App\Services\OrderService;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -30,6 +31,8 @@ class CheckoutController extends Controller
             'cart' => $summary,
             'user' => $request->user(),
             'paymentMethods' => Order::PAYMENT_METHODS,
+            // Mã chống đặt trùng: mỗi lần mở trang một mã mới, khách gửi lại form nhiều lần thì cùng một mã (xem OrderService::place)
+            'checkoutToken' => Str::random(40),
         ]);
     }
 

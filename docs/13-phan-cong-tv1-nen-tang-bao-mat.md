@@ -7,7 +7,7 @@
 
 ## 1. Tóm tắt phần việc
 
-Bạn dựng dự án Laravel trên Laragon và cấu hình để cả 4 máy chạy giống nhau, chữ tiếng Việt, giờ Việt Nam. Bạn thiết kế cơ sở dữ liệu: 13 migration, 10 model, factory, seeder và file dữ liệu mẫu chính thức `database/bloomie.sql`. Bạn làm đăng ký, đăng nhập, hồ sơ, đổi mật khẩu cùng các lớp bảo vệ: middleware `admin` và `active`, `OrderPolicy`, CSRF, chống gán hàng loạt, giới hạn số lần đăng nhập. Phía giao diện, bạn dựng khung `layouts/app`, thông báo flash, 2 component `<x-input>`, `<x-alert>` và 5 trang lỗi. Bạn còn giữ file route chung, cấu hình test, gộp nhánh của cả nhóm và viết README cùng phần lớn tài liệu.
+Bạn dựng dự án Laravel trên Laragon và cấu hình để cả 4 máy chạy giống nhau, chữ tiếng Việt, giờ Việt Nam. Bạn thiết kế cơ sở dữ liệu: 14 migration, 10 model, factory, seeder và file dữ liệu mẫu chính thức `database/bloomie.sql`. Bạn làm đăng ký, đăng nhập, hồ sơ, đổi mật khẩu cùng các lớp bảo vệ: middleware `admin` và `active`, `OrderPolicy`, CSRF, chống gán hàng loạt, giới hạn số lần đăng nhập. Phía giao diện, bạn dựng khung `layouts/app`, thông báo flash, 2 component `<x-input>`, `<x-alert>` và 5 trang lỗi. Bạn còn giữ file route chung, cấu hình test, gộp nhánh của cả nhóm và viết README cùng phần lớn tài liệu.
 
 | Mục | Số lượng |
 |---|---|
@@ -74,7 +74,7 @@ Bạn dựng dự án Laravel trên Laragon và cấu hình để cả 4 máy ch
 ### 3.3 Cơ sở dữ liệu: migration, model, mảng hằng
 
 - **Mục tiêu:** bảng và khóa ngoại đúng nghiệp vụ; model gọn, chỉ dùng cú pháp đã học, để cả nhóm gọi chung.
-- **File:** 13 file trong `database/migrations`, 10 file trong `app/Models`.
+- **File:** 14 file trong `database/migrations` (file thứ 14 thêm cột `orders.checkout_token` ngày 13/12/2026), 10 file trong `app/Models`.
 - **Cách làm:**
   1. Migration nghiệp vụ đánh số `2026_10_14_000001` tới `000010` theo thứ tự khóa ngoại, vì Laravel chạy theo thứ tự tên file: bảng được tham chiếu phải tạo trước. File `users` mặc định được sửa thêm `phone`, `address`, `role` (ENUM `customer`, `admin`), `is_active`.
   2. Tiền lưu `DECIMAL(12,0)` để không lệch như FLOAT; tồn kho theo từng biến thể size, màu; `order_items` lưu bản chụp tên, size, màu, ảnh, giá lúc mua.
@@ -137,7 +137,7 @@ Bạn dựng dự án Laravel trên Laragon và cấu hình để cả 4 máy ch
 - **Cách làm:**
   1. Middleware là lớp lọc request trước khi tới controller. `EnsureUserIsAdmin::handle()`: người dùng không phải quản trị (`! $user->isAdmin()`) thì `abort(403, 'Khu vực này chỉ dành cho quản trị viên.')`. Middleware này luôn đứng sau `auth`.
   2. `EnsureUserIsActive::handle()` chạy ở mọi request nhóm web: tài khoản bị khóa thì `Auth::logout()`, `invalidate()`, `regenerateToken()`; request `fetch` (`expectsJson()`) nhận JSON 401 có khóa `message`, trang thường chuyển về `login` kèm flash `error`.
-  3. Policy kiểm tra quyền trên từng bản ghi. `OrderPolicy::view()` trả true khi `$order->user_id === $user->id`; `OrderPolicy::cancel()` thêm điều kiện `status === 'pending'`. Laravel tự tìm policy theo tên model, không cần đăng ký.
+  3. Policy kiểm tra quyền trên từng bản ghi. `OrderPolicy::view()` trả true khi `$order->user_id === $user->id`; `OrderPolicy::cancel()` thêm điều kiện `status === 'pending'` và chưa thanh toán (`! $order->is_paid`), vì hủy đơn đã chuyển khoản phải qua nhân viên để hoàn tiền. Laravel tự tìm policy theo tên model, không cần đăng ký.
   4. Controller của TV3 gọi `abort_unless($request->user()->can('view', $order), 403)`; Blade dùng `@can('cancel', $order)` để chỉ hiện form hủy khi được phép. `ReviewPolicy` của TV3 viết theo cùng mẫu.
 - **Kiến thức đã học:** slide chương 4 mục Middleware (ví dụ `CheckAdmin`, nhóm `auth`, `admin`) và mục Authentication, Authorization (Gate, Policy); đề cương mục 4.4.2, 4.4.3.
 - **Đọc thêm:** [Luồng 18](09-doc-hieu-luong-hoat-dong.md#luong-18) · [middleware](10-doc-hieu-file-backend.md#be-middleware) · [policy](10-doc-hieu-file-backend.md#be-policies).
@@ -352,7 +352,7 @@ Gợi ý trả lời đầy đủ, chỗ mở code và câu hỏi nối tiếp n
 
 **Câu 4. Middleware `admin` và `OrderPolicy` khác nhau thế nào?**
 - Middleware chặn theo vai trò cho cả nhóm route `/admin`; policy kiểm tra quyền trên từng đơn hàng.
-- `OrderPolicy::view()` so `user_id` của đơn với người đang đăng nhập; `cancel()` thêm điều kiện đơn còn "Chờ xác nhận".
+- `OrderPolicy::view()` so `user_id` của đơn với người đang đăng nhập; `cancel()` thêm điều kiện đơn còn "Chờ xác nhận" và chưa thanh toán.
 - 401 là chưa biết bạn là ai, 403 là đã biết nhưng không có quyền. Xem [Luồng 18](09-doc-hieu-luong-hoat-dong.md#luong-18).
 
 **Câu 5. Mass assignment là gì? Dự án chặn XSS, SQL injection, CSRF ra sao?**
