@@ -304,7 +304,7 @@ Thao tác có ghi dữ liệu, như gửi form liên hệ, thì nên tạo bản
 
 ## 8. Việc còn lại khi bàn giao
 
-Ảnh trong `docs/screenshots` chụp trước Giai đoạn 8 nên phần giao diện của bạn cần chụp lại trước khi đưa vào báo cáo, slide.
+Ảnh trong `docs/screenshots` đã chụp lại theo giao diện sau Giai đoạn 8 và đã dùng trong báo cáo, slide ở `docs/bao-cao`.
 
 | Việc | Nằm ở đâu | Ghi chú |
 |---|---|---|

@@ -378,7 +378,7 @@ Gợi ý trả lời đầy đủ, chỗ mở code và câu hỏi nối tiếp n
 | Đoạn code tiêu biểu | `LoginController::store()` và route `login.store`; `Order::NEXT_STATUSES` với `canChangeTo()` | Mục 4.4 của báo cáo |
 | Slide | Slide 1, 2, 3, 4, 5, 14, 15 | [docs/07 mục 4](07-giai-doan-7-ban-giao.md#4-dàn-ý-slide) |
 | Video demo | Dựng video; cảnh 0:00 tới 0:20 mở đầu, 3:45 tới 4:05 bảo mật, 4:20 tới 4:30 chạy `php artisan test` | [docs/07 mục 5](07-giai-doan-7-ban-giao.md#5-kịch-bản-video-demo) |
-| Ảnh chụp lại | Ảnh 16 Đăng nhập, ảnh 17 Trang 404 thuộc phần bạn; ảnh 01 dùng ở slide 1 | Ảnh trong `docs/screenshots` vẫn là giao diện trước Giai đoạn 8 |
+| Ảnh chụp lại | Ảnh 16 Đăng nhập, ảnh 17 Trang 404 thuộc phần bạn; ảnh 01 dùng ở slide 1 | Đã chụp lại theo giao diện sau Giai đoạn 8 |
 | Bảng tự đánh giá đóng góp | Phụ lục B của báo cáo | Cả nhóm điền; số commit lấy bằng `git shortlog -sn --all` |
 
 ## 9. Lộ trình đọc hiểu

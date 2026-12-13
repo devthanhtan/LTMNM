@@ -527,7 +527,7 @@ Tiền lưu kiểu `DECIMAL(12,0)` (đồng Việt Nam không có phần lẻ), 
 | 3.1 Migration | 13 file trong `database/migrations` | NFR-40 | Đạt |
 | 3.1 Seeder, Factory | 9 seeder, 10 factory | NFR-40 | Đạt |
 | 3.1 Blade + Bootstrap, tách giao diện khách và quản trị | `layouts/app`, `layouts/admin`, Bootstrap 5.3.8 | NFR-01 | Đạt |
-| 3.1 Git (khuyến khích) | Có repo Git; mới có 1 commit, phần Giai đoạn 8 chưa commit | – | Cần bổ sung (mục 8.4) |
+| 3.1 Git (khuyến khích) | Repo Git có 11 commit của cả 4 thành viên (TV1: 4, TV2: 3, TV3: 2, TV4: 2) | – | Đạt |
 | 3.2 Tối thiểu 2 role | `admin`, `customer` | FR-04 | Đạt |
 | 3.2 Admin vào `/admin`, CRUD dữ liệu nghiệp vụ | 45 route `admin.*` | FR-50 đến FR-59 | Đạt |
 | 3.2 User xem, tìm kiếm công khai; đăng ký, đăng nhập để mua hàng, bình luận | Khách xem, tìm; khách hàng đặt hàng, đánh giá | FR-10 đến FR-41 | Đạt |
@@ -553,25 +553,22 @@ Tiền lưu kiểu `DECIMAL(12,0)` (đồng Việt Nam không có phần lẻ), 
 | Hạng mục | Hiện có | Kết luận |
 |---|---|---|
 | Mô tả đề tài | Mục 1 của tài liệu này | Đạt |
-| ERD | `docs/00` mục 5 (Mermaid), mục 6.1 tài liệu này | Đạt, cần xuất ảnh cho báo cáo |
-| Sơ đồ UML Use Case | Mục 3.2 (PlantUML đúng ký hiệu UML) | Đạt, cần xuất ảnh cho báo cáo |
-| Mô tả chức năng kèm ảnh chụp | Mục 4, 5; 23 ảnh trong `docs/screenshots` | Ảnh chụp trước Giai đoạn 8, cần chụp lại (mục 8.4) |
-| Bảng phân công | `docs/13` đến `docs/16`, README | Đạt, cần điền họ tên và MSSV |
+| ERD | `docs/diagrams/erd.png` (ký hiệu chân quạ), Hình 2.5 của báo cáo | Đạt |
+| Sơ đồ UML Use Case | `docs/diagrams/usecase-*.png` (tổng quát và 3 phân hệ), Hình 2.1 đến 2.4 của báo cáo | Đạt |
+| Mô tả chức năng kèm ảnh chụp | 35 ảnh trong `docs/screenshots` chụp theo giao diện hiện tại, Chương 5 của báo cáo | Đạt |
+| Bảng phân công | `docs/13` đến `docs/16`, Chương 6 của báo cáo | Đạt, cần điền MSSV và phần trăm đóng góp |
 | Mã nguồn | Repo Git | Đạt |
 | File CSDL | `database/bloomie.sql` + migration, seeder | Đạt |
 | README | `README.md` | Đạt |
-| Báo cáo `.docx` hoặc `.pdf` | Chưa có, mới có dàn ý ở `docs/07-giai-doan-7-ban-giao.md` | Chưa làm |
-| Slide | Mới có dàn ý 14 slide ở `docs/07-giai-doan-7-ban-giao.md` | Chưa làm (nếu lớp có buổi bảo vệ) |
+| Báo cáo `.docx` hoặc `.pdf` | `docs/bao-cao/BaoCao_DoAn_LTMNM_Bloomie.docx` và `.pdf`, 59 trang, cấu trúc theo mục 6.1 | Đạt, cần điền GVHD, lớp, nhóm, MSSV |
+| Slide | `docs/bao-cao/Slide_DoAn_LTMNM_Bloomie.pptx` và bản `.pdf` dự phòng, 16 slide | Đạt |
 
 ### 8.4. Việc cần làm trước khi nộp
 
-1. Chụp lại ảnh màn hình theo giao diện hiện tại. Hai ảnh `08-xem-nhanh.jpg` và `10-gio-hang-drawer.jpg` là chức năng đã bỏ ở Giai đoạn 8; ảnh quản trị mới có 5 tấm, nên thêm CRUD danh mục, mã giảm giá, khách hàng, đánh giá, liên hệ, sao lưu và form có lỗi validation, thông báo flash.
-2. Xuất ERD và use case thành ảnh PNG, chèn vào báo cáo có chú thích "Hình x.y".
-3. Viết báo cáo theo mục 6.1 của đề bài: Times New Roman 13, giãn dòng 1,5, A4, tối thiểu 10 trang nội dung, đánh số trang, hình có chú thích và được nhắc tới trong bài.
-4. Điền họ tên, MSSV vào trang bìa, bảng phân công và mảng `team` trong `config/shop.php` (trang Giới thiệu đang hiện `[TV1]` đến `[TV4]`).
-5. Commit phần Giai đoạn 8 và để mỗi thành viên commit phần mình phụ trách, lấy điểm tiêu chí "Tham gia thực hiện".
-6. Đăng ký đề tài với giảng viên, kiểm tra không trùng đề tài "Bán hàng Online" với nhóm khác trong lớp.
-7. Trước khi demo: Import lại `bloomie.sql` và chạy đoạn SQL dời ngày trong README để biểu đồ 6 tháng có đủ dữ liệu.
+1. Điền các chỗ tô vàng trong báo cáo: tên GVHD, lớp học phần, số nhóm, MSSV ở trang bìa và phần trăm đóng góp ở Bảng 6.2. Sửa trong file `.docx`, bấm chuột phải mục lục › **Update Field** › **Update entire table**, rồi xuất lại PDF. Trên slide 1 điền tên GVHD.
+2. Commit ảnh chụp mới, sơ đồ và thư mục `docs/bao-cao`.
+3. Đăng ký đề tài với giảng viên, kiểm tra không trùng đề tài "Bán hàng Online" với nhóm khác trong lớp.
+4. Trước khi demo: Import lại `bloomie.sql` và chạy đoạn SQL dời ngày trong README để biểu đồ 6 tháng có đủ dữ liệu.
 
 ---
 
@@ -586,7 +583,7 @@ Tiền lưu kiểu `DECIMAL(12,0)` (đồng Việt Nam không có phần lẻ), 
 
 Mã giảm giá mẫu: `BLOOMIE10` (giảm 10%, tối đa 100.000₫, đơn từ 300.000₫), `FREESHIP` (giảm 30.000₫, đơn từ 199.000₫), `SUMMER50K` (giảm 50.000₫, đơn từ 599.000₫).
 
-Dữ liệu trong `database/bloomie.sql`: 11 tài khoản, 31 danh mục (8 gốc, 23 con), 40 sản phẩm, 128 ảnh, 286 biến thể, 49 đơn hàng, 87 dòng hàng, 30 đánh giá, 23 lượt yêu thích, 6 liên hệ.
+Dữ liệu trong `database/bloomie.sql`: 11 tài khoản, 34 danh mục (9 gốc, 25 con), 58 sản phẩm, 174 ảnh, 334 biến thể, 39 đơn hàng, 72 dòng hàng, 25 đánh giá, 28 lượt yêu thích, 6 liên hệ, 3 mã giảm giá.
 
 ### 9.2. Số liệu mã nguồn
 

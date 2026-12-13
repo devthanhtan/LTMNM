@@ -342,7 +342,7 @@ Câu hỏi và gợi ý trả lời đầy đủ ở [`07-cau-hoi-van-dap.md`, p
 | Báo cáo chương 4, mục 4.4 Đoạn code tiêu biểu | Cùng chỗ | `OrderService::place()` và `Coupon::checkUsable()`, chụp code kèm giải thích ngắn |
 | Slide 8 Giỏ hàng và mã giảm giá, 1:00 · Slide 9 Đặt hàng an toàn, 1:15 · Slide 10 VietQR và đơn hàng của khách, 0:45 | [Dàn ý slide](07-giai-doan-7-ban-giao.md#4-dàn-ý-slide) | Slide 8 dùng ảnh 10, 11; slide 9 dùng sơ đồ Luồng 7; slide 10 dùng ảnh 13, 15 |
 | Video: cảnh 1:20 tới 1:45, 1:45 tới 2:25, 2:25 tới 2:45 | [Kịch bản video](07-giai-doan-7-ban-giao.md#5-kịch-bản-video-demo) | Thêm vào giỏ; giỏ hàng và thanh toán; VietQR và đơn của tôi |
-| Ảnh màn hình 08, 10, 11, 12, 13, 14, 15 | [Danh sách ảnh](07-giai-doan-7-ban-giao.md#1-danh-sách-file-theo-thành-viên) | Ảnh trong `docs/screenshots` vẫn chụp trước Giai đoạn 8; ảnh 08 Sản phẩm yêu thích và ảnh 10 Thêm vào giỏ ở trang chi tiết đổi nội dung |
+| Ảnh màn hình 08, 10, 11, 12, 13, 14, 15 | [Danh sách ảnh](07-giai-doan-7-ban-giao.md#1-danh-sách-file-theo-thành-viên) | Đã chụp lại theo giao diện sau Giai đoạn 8; ảnh 08 là Sản phẩm yêu thích, ảnh 10 là Thêm vào giỏ ở trang chi tiết |
 | Dòng [TV3] trong bảng tự đánh giá đóng góp | [Phụ lục B](07-giai-doan-7-ban-giao.md#6-mẫu-bảng-tự-đánh-giá-đóng-góp-phụ-lục-b-của-báo-cáo) | Giỏ hàng, mã giảm giá, đặt hàng, VietQR, đánh giá |
 | Dọn dữ liệu thử của phần mua hàng | [Checklist nộp bài](07-giai-doan-7-ban-giao.md#2-sản-phẩm-bàn-giao-và-checklist-nộp-bài) | Báo nhóm nếu CSDL còn đơn chạy thử; cần Import lại `database/bloomie.sql` trước khi TV1, TV4 xuất file `.sql` nộp kèm |
 

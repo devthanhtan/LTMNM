@@ -372,7 +372,7 @@ Các thao tác dưới đây ghi dữ liệu vào CSDL. Trước khi thử, bấ
 | Báo cáo chương 4: mục 4.3 giao diện quản trị, mục 4.4 hai đoạn code tiêu biểu | [docs/07, mục 3](07-giai-doan-7-ban-giao.md#3-dàn-ý-báo-cáo-word) | Đoạn code: top khách thân thiết trong `DashboardController::index()`; `BackupController::createBackup()` và `restore()` |
 | Slide 11 "Trang quản trị và thống kê", 12 "Quản lý sản phẩm và đơn", 13 "Sao lưu và phục hồi" | [docs/07, mục 4](07-giai-doan-7-ban-giao.md#4-dàn-ý-slide) | Mỗi slide khoảng 1 phút, dùng ảnh 18, 20, 21, 22, 24 |
 | Video demo: cảnh "Quản trị" từ 2:45 tới 3:25 và cảnh "Sao lưu" từ 3:25 tới 3:45 | [docs/07, mục 5](07-giai-doan-7-ban-giao.md#5-kịch-bản-video-demo) | Lời thoại gợi ý có sẵn trong kịch bản |
-| Chụp lại ảnh 18 tới 22 và chụp mới ảnh 24 | `docs/screenshots` | Ảnh hiện có chụp trước Giai đoạn 8; danh sách ảnh ở [docs/07, mục 1](07-giai-doan-7-ban-giao.md#1-danh-sách-file-theo-thành-viên) |
+| Chụp lại ảnh 18 tới 22 và chụp mới ảnh 24 | `docs/screenshots` | Đã chụp lại, thêm ảnh 27 đến 34 cho các trang quản trị khác; danh sách ảnh ở [docs/07, mục 1](07-giai-doan-7-ban-giao.md#1-danh-sách-file-theo-thành-viên) |
 | Checklist nộp bài, dòng 3: một bản sao lưu ngay trước khi nộp | [docs/07, mục 2](07-giai-doan-7-ban-giao.md#2-sản-phẩm-bàn-giao-và-checklist-nộp-bài) | Làm cùng TV1: Import lại `database/bloomie.sql`, tạo bản sao lưu ở trang Sao lưu dữ liệu, tải về |
 | Bảng tự đánh giá đóng góp, dòng TV4 | [docs/07, mục 6](07-giai-doan-7-ban-giao.md#6-mẫu-bảng-tự-đánh-giá-đóng-góp-phụ-lục-b-của-báo-cáo) | Số commit lấy bằng `git shortlog -sn --all` |
 

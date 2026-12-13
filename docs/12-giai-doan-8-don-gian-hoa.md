@@ -117,5 +117,5 @@ liên hệ, khóa tài khoản, in hóa đơn, thống kê doanh thu.
 
 ## 9. Ảnh chụp màn hình
 
-Ảnh trong `docs/screenshots` chụp ở Giai đoạn 7, trước khi đơn giản hóa. Ảnh `08-xem-nhanh.jpg` và `10-gio-hang-drawer.jpg`
-là chức năng đã bỏ; các ảnh còn lại khác chi tiết ở hiệu ứng, thẻ sản phẩm, trang sản phẩm quản trị. Cần chụp lại trước khi nộp.
+Ảnh trong `docs/screenshots` đã chụp lại theo giao diện sau Giai đoạn 8. Hai ảnh của chức năng đã bỏ (`08-xem-nhanh.jpg`,
+`10-gio-hang-drawer.jpg`) được thay bằng `08-yeu-thich.jpg` và `10-them-vao-gio.jpg`; danh sách đầy đủ ở [`docs/07` mục 1](07-giai-doan-7-ban-giao.md#1-danh-sách-file-theo-thành-viên).

@@ -11,12 +11,13 @@
 | Thành viên | File |
 |---|---|
 | **TV1** (tạo mới, tổng hợp) | `README.md` · `docs/07-giai-doan-7-ban-giao.md` · `docs/07-cau-hoi-van-dap.md` |
-| **Cả nhóm** | `docs/screenshots/` dùng chung cho README, báo cáo và slide |
+| **Cả nhóm** | `docs/screenshots/` dùng chung cho README, báo cáo và slide · `docs/diagrams/` (ERD, use case, kiến trúc, trạng thái đơn) · `docs/bao-cao/` (báo cáo `.docx`, `.pdf`, slide `.pptx`, `.pdf`) |
 | **TV1, TV2, TV3, TV4** | Mỗi người 5 câu vấn đáp thuộc phần mình trong `docs/07-cau-hoi-van-dap.md`, riêng TV4 có thêm câu 21 về sao lưu |
 
 Bộ ảnh chụp trên dữ liệu mẫu `database/bloomie.sql` ở khổ 1440px, riêng ảnh 23 ghép 3 màn hình điện thoại khổ 390px.
-Ảnh trong thư mục hiện tại chụp trước Giai đoạn 8 nên cần chụp lại theo danh sách dưới: ảnh 08 và 10 đổi nội dung,
-ảnh 24 là ảnh mới.
+Toàn bộ ảnh đã chụp lại theo giao diện sau Giai đoạn 8. Bảng dưới là 24 ảnh chính; ngoài ra có ảnh `07b` (trang 2 kết quả
+tìm kiếm vẫn giữ từ khóa) và ảnh 25 đến 34 cho lỗi validation, chặn 403, các trang quản trị danh mục, đơn hàng, khách hàng,
+đánh giá, liên hệ và thông báo flash sau khi thêm, xóa.
 
 | Ảnh | Nội dung | Ảnh | Nội dung |
 |---|---|---|---|
@@ -40,8 +41,8 @@ Bộ ảnh chụp trên dữ liệu mẫu `database/bloomie.sql` ở khổ 1440p
 | 1 | Mã nguồn, nhánh `main` luôn chạy được | GitHub | TV1 | ☐ |
 | 2 | README: cài đặt trên Laragon, Import dữ liệu, tài khoản demo, sao lưu, ảnh chụp | `README.md` | TV1 | ☐ |
 | 3 | File dữ liệu `database/bloomie.sql` và một bản sao lưu ngay trước khi nộp | Mã nguồn và thư mục nộp bài | TV1, TV4 | ☐ |
-| 4 | Báo cáo Word theo mẫu của khoa | Thư mục nộp bài | Cả nhóm, TV1 ghép | ☐ |
-| 5 | Slide 12 đến 15 trang, kèm bản PDF dự phòng | Thư mục nộp bài | Cả nhóm | ☐ |
+| 4 | Báo cáo Word theo mẫu của khoa | `docs/bao-cao/BaoCao_DoAn_LTMNM_Bloomie.docx` và `.pdf` | Cả nhóm, TV1 ghép | ☐ |
+| 5 | Slide 16 trang, kèm bản PDF dự phòng | `docs/bao-cao/Slide_DoAn_LTMNM_Bloomie.pptx` và `.pdf` | Cả nhóm | ☐ |
 | 6 | Video demo 3 đến 5 phút | Thư mục nộp bài hoặc link YouTube để chế độ không công khai | TV1 dựng, cả nhóm thuyết minh | ☐ |
 | 7 | Bảng tự đánh giá đóng góp | Phụ lục B của báo cáo | Cả nhóm | ☐ |
 
@@ -219,7 +220,7 @@ Số commit lấy bằng lệnh `git shortlog -sn --all`. Cột phần trăm c�
 | Hạng mục | Kết quả |
 |---|---|
 | Link trong README và tài liệu | Mọi đường dẫn trỏ tới file và mục có thật |
-| Số liệu trong README, dàn ý | Lấy từ `database/bloomie.sql` (11 người dùng, 31 danh mục, 40 sản phẩm, 286 biến thể, 128 ảnh, 49 đơn, 30 đánh giá, 6 liên hệ) và từ lệnh đếm file, đếm test |
+| Số liệu trong README, dàn ý | Lấy từ `database/bloomie.sql` (11 người dùng, 34 danh mục, 58 sản phẩm, 334 biến thể, 174 ảnh, 39 đơn, 25 đánh giá, 6 liên hệ) và từ lệnh đếm file, đếm test |
 | Vị trí code trong dàn ý và câu hỏi vấn đáp | Ghi theo tên file, tên hàm của code sau Giai đoạn 8 |
 | PHPUnit | 8/8 đạt |
-| Ảnh chụp màn hình | Cần chụp lại theo danh sách ở mục 1 |
+| Ảnh chụp màn hình | Đã chụp lại 35 ảnh theo giao diện hiện tại |

@@ -73,7 +73,14 @@ Sau khi sửa `.env`, chạy `php artisan optimize:clear`.
 - **Admin (`/admin`, middleware `auth`, `admin`):** thống kê Chart.js (SQL `JOIN` / `GROUP BY` / `HAVING`), CRUD danh mục, sản phẩm & biến thể, đơn hàng (kiểm tra chuyển trạng thái + in hóa đơn), khách hàng, mã giảm giá, đánh giá, liên hệ, sao lưu & phục hồi `.sql` (`/admin/sao-luu`).
 - **Lưu trữ ảnh ([app/helpers.php](app/helpers.php)):** `upload_image()` gọi Cloudinary REST API bằng `Http::attach()->post()` kèm chữ ký `sha1` (fallback `move()` vào `public/uploads`), `delete_uploaded_image()` xóa đồng bộ trên Cloudinary (bảo vệ thư mục `uploads/brand`). Controller bọc `try/catch` trả lỗi về form.
 
-## 6. Kiểm thử & bảo trì
+## 6. Tài liệu nộp kèm
+
+- **Báo cáo:** [docs/bao-cao/BaoCao_DoAn_LTMNM_Bloomie.docx](docs/bao-cao/BaoCao_DoAn_LTMNM_Bloomie.docx) (bản PDF cùng thư mục).
+- **Slide:** [docs/bao-cao/Slide_DoAn_LTMNM_Bloomie.pptx](docs/bao-cao/Slide_DoAn_LTMNM_Bloomie.pptx) (bản PDF dự phòng cùng thư mục).
+- **Sơ đồ:** ERD, Use Case, kiến trúc MVC, trạng thái đơn trong [docs/diagrams](docs/diagrams).
+- **Ảnh chụp màn hình:** [docs/screenshots](docs/screenshots).
+
+## 7. Kiểm thử & bảo trì
 
 ```bash
 php artisan test              # Chạy 8 Feature test PHPUnit (SQLite :memory:)
