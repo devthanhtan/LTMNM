@@ -51,6 +51,7 @@
     </main>
 
     @include('partials.footer')
+    @include('partials.confirm-modal')
 
     @include('partials.vendor-scripts')
     {{-- Gợi ý tìm kiếm dùng ở ô tìm kiếm trên header nên nạp ở mọi trang --}}

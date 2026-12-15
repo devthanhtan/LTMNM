@@ -125,6 +125,19 @@ class ProductController extends Controller
         $product->update($this->productData($request, $product->id));
         $this->attachUploadedImages($product, $uploadedPaths);
 
+        // Cập nhật màu gắn với từng ảnh sản phẩm (nếu admin chọn trong khung Ảnh sản phẩm)
+        $imageColors = $request->input('image_colors', []);
+
+        if (is_array($imageColors)) {
+            foreach ($product->images()->get() as $img) {
+                if (array_key_exists($img->id, $imageColors)) {
+                    $colorValue = trim((string) $imageColors[$img->id]);
+                    $img->color = $colorValue !== '' ? mb_substr($colorValue, 0, 50) : null;
+                    $img->save();
+                }
+            }
+        }
+
         return redirect()->route('admin.products.edit', $product)
             ->with('success', "Đã lưu sản phẩm “{$product->name}”.");
     }

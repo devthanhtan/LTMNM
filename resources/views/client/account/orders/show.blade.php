@@ -98,8 +98,14 @@
                         <h2 class="card-title" id="orderCancelTitle">Hủy đơn hàng</h2>
                         <p class="card-subtitle">Đơn đang chờ xác nhận nên bạn tự hủy được. Sản phẩm trong đơn sẽ được hoàn lại kho ngay.</p>
 
-                        {{-- onsubmit: trình duyệt hỏi lại, bấm Cancel thì confirm() trả về false và form không được gửi --}}
-                        <form method="POST" action="{{ route('account.orders.cancel', $order) }}" class="cancel-form" onsubmit="return confirm('Hủy đơn {{ $order->code }}? Thao tác này không hoàn tác được.')" novalidate>
+                        {{-- data-confirm: mở hộp thoại xác nhận Bloomie trước khi gửi form hủy đơn --}}
+                        <form method="POST" action="{{ route('account.orders.cancel', $order) }}" class="cancel-form"
+                            data-confirm="Bạn có chắc muốn hủy đơn {{ $order->code }}?"
+                            data-confirm-title="Hủy đơn hàng"
+                            data-confirm-note="Thao tác này không thể hoàn tác. Sản phẩm trong đơn sẽ được hoàn lại kho."
+                            data-confirm-ok="Hủy đơn hàng"
+                            data-confirm-danger="1"
+                            novalidate>
                             @csrf
 
                             <x-input name="cancelled_reason" type="textarea" label="Lý do hủy" rows="2" maxlength="255" required placeholder="VD Muốn đổi sang size khác, đặt nhầm sản phẩm..." />

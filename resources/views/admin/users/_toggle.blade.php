@@ -9,8 +9,11 @@
         : "Mở khóa tài khoản {$user->name}?";
 @endphp
 
-{{-- addslashes(): tên khách có dấu ' cũng không làm vỡ chuỗi JavaScript trong confirm() --}}
-<form method="POST" action="{{ route('admin.users.toggle', $user) }}" class="admin-inline-form" onsubmit="return confirm('{{ addslashes($question) }}')">
+<form method="POST" action="{{ route('admin.users.toggle', $user) }}" class="admin-inline-form"
+    data-confirm="{{ $question }}"
+    data-confirm-title="{{ $user->is_active ? 'Khóa tài khoản khách hàng' : 'Mở khóa tài khoản' }}"
+    data-confirm-ok="{{ $user->is_active ? 'Khóa tài khoản' : 'Mở khóa' }}"
+    @if ($user->is_active) data-confirm-danger="1" @endif>
     @csrf
     @method('PATCH')
     @if ($compact)

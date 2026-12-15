@@ -36,8 +36,8 @@ class CouponRequest extends FormRequest
             'max_discount' => 'nullable|integer|min:1000|max:100000000',
             'min_order' => 'required|integer|min:0|max:100000000',
             'max_uses' => 'nullable|integer|min:'.$minUses.'|max:1000000',
-            'starts_at' => 'nullable|date',
-            'expires_at' => 'nullable|date|after_or_equal:starts_at',
+            'starts_at' => 'nullable|date_format:Y-m-d',
+            'expires_at' => 'nullable|date_format:Y-m-d|after_or_equal:starts_at',
         ];
     }
 
@@ -47,6 +47,8 @@ class CouponRequest extends FormRequest
             'code.alpha_dash' => 'Mã chỉ gồm chữ không dấu, số, dấu gạch ngang hoặc gạch dưới, không có khoảng trắng.',
             'code.unique' => 'Mã này đã tồn tại.',
             'max_uses.min' => 'Số lượt tối đa không được nhỏ hơn :min (số lượt đã dùng).',
+            'starts_at.date_format' => 'Ngày bắt đầu phải đúng định dạng YYYY-MM-DD.',
+            'expires_at.date_format' => 'Ngày hết hạn phải đúng định dạng YYYY-MM-DD.',
             'expires_at.after_or_equal' => 'Ngày hết hạn phải sau hoặc bằng ngày bắt đầu.',
         ];
     }

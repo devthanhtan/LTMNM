@@ -69,6 +69,9 @@ class UserController extends Controller
 
     public function show(User $user): View
     {
+        // Trang này chỉ xem hồ sơ khách hàng, không mở tài khoản quản trị viên
+        abort_if($user->isAdmin(), 404);
+
         // with('items'): nạp sẵn dòng hàng để đếm số sản phẩm của từng đơn
         $orders = Order::where('user_id', $user->id)
             ->with('items')

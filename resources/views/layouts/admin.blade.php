@@ -37,6 +37,7 @@
         </div>
     </div>
 
+    @include('partials.confirm-modal')
     @include('partials.vendor-scripts')
     @stack('scripts')
 </body>

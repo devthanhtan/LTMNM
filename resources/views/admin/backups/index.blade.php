@@ -65,7 +65,12 @@
                                     <a href="{{ route('admin.backups.download', $backup['name']) }}" class="admin-icon-btn" aria-label="Tải về {{ $backup['name'] }}" title="Tải về máy">
                                         <i class="bi bi-download" aria-hidden="true"></i>
                                     </a>
-                                    <form method="POST" action="{{ route('admin.backups.restore', $backup['name']) }}" class="admin-inline-form" onsubmit="return confirm('Phục hồi từ {{ $backup['name'] }}? Toàn bộ dữ liệu hiện tại sẽ bị thay bằng nội dung file này.')">
+                                    <form method="POST" action="{{ route('admin.backups.restore', $backup['name']) }}" class="admin-inline-form"
+                                        data-confirm="Phục hồi cơ sở dữ liệu từ file {{ $backup['name'] }}?"
+                                        data-confirm-title="Phục hồi sao lưu"
+                                        data-confirm-note="Toàn bộ dữ liệu hiện tại sẽ bị thay thế bằng nội dung của file sao lưu này."
+                                        data-confirm-ok="Phục hồi ngay"
+                                        data-confirm-danger="1">
                                         @csrf
                                         <button type="submit" class="btn-bloom btn-bloom--outline btn-bloom--sm">Phục hồi</button>
                                     </form>

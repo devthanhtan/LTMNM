@@ -9,6 +9,7 @@ use App\Models\ProductVariant;
 use App\Models\Review;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -104,14 +105,8 @@ class ProductController extends Controller
             'distribution' => $distribution,
         ];
 
-        // Sản phẩm cùng danh mục, mới nhất trước
-        $related = Product::where('is_active', true)
-            ->where('category_id', $product->category_id)
-            ->where('id', '!=', $product->id)
-            ->with('variants')
-            ->latest()
-            ->take(4)
-            ->get();
+        // Đề xuất sản phẩm theo mô hình Hybrid 2 tầng: mua kèm (Co-occurrence) + chấm điểm nội dung (Content-Based)
+        $related = $this->recommendProducts($product, 4);
 
         // Đã xem gần đây: session('recently_viewed') là mảng id, sản phẩm xem sau cùng đứng đầu.
         // Lấy 4 sản phẩm đã xem (trừ sản phẩm đang xem) TRƯỚC khi ghi sản phẩm hiện tại vào danh sách
@@ -310,5 +305,142 @@ class ProductController extends Controller
             'priceRanges' => self::PRICE_RANGES,
             'sorts' => self::SORTS,
         ]);
+    }
+
+    /**
+     * Đề xuất sản phẩm cho khối "Có thể bạn cũng thích" theo mô hình Hybrid 2 tầng · [TV2]
+     *
+     * Tầng 1 (Item-Based Co-occurrence): tìm các sản phẩm hay được khách mua chung đơn với sản phẩm đang xem.
+     * Tầng 2 (Content-Based Scoring): nếu chưa đủ số lượng (VD sản phẩm mới ít đơn), bù thêm bằng cách chấm điểm
+     * theo danh mục con (+50), danh mục cha (+25), khoảng giá ±30% (+20), còn hàng (+15), đánh giá >= 4 sao (+10),
+     * đang giảm giá hoặc nổi bật (+5).
+     */
+    private function recommendProducts(Product $product, int $limit = 4): Collection
+    {
+        $recommendedIds = [];
+
+        // Danh sách id sản phẩm còn ít nhất 1 biến thể có tồn kho > 0
+        $inStockIds = DB::table('product_variants')
+            ->where('stock', '>', 0)
+            ->distinct()
+            ->pluck('product_id')
+            ->all();
+        $inStockMap = array_flip($inStockIds);
+
+        // --- Tầng 1: Co-occurrence (sản phẩm hay xuất hiện chung đơn hàng không bị hủy) ---
+        $orderIds = DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->join('product_variants', 'product_variants.id', '=', 'order_items.product_variant_id')
+            ->where('orders.status', '!=', 'cancelled')
+            ->where('product_variants.product_id', $product->id)
+            ->distinct()
+            ->pluck('order_items.order_id')
+            ->all();
+
+        if ($orderIds !== [] && $inStockIds !== []) {
+            $recommendedIds = DB::table('order_items')
+                ->join('product_variants', 'product_variants.id', '=', 'order_items.product_variant_id')
+                ->join('products', 'products.id', '=', 'product_variants.product_id')
+                ->whereIn('order_items.order_id', $orderIds)
+                ->whereIn('products.id', $inStockIds)
+                ->where('products.is_active', true)
+                ->where('products.id', '!=', $product->id)
+                ->select('products.id', DB::raw('COUNT(DISTINCT order_items.order_id) AS freq'))
+                ->groupBy('products.id')
+                ->orderByDesc('freq')
+                ->orderByDesc('products.id')
+                ->limit($limit)
+                ->pluck('products.id')
+                ->all();
+        }
+
+        // --- Tầng 2: Content-Based Scoring bù phần còn thiếu ---
+        if (count($recommendedIds) < $limit) {
+            $excludeIds = array_merge([$product->id], $recommendedIds);
+
+            $siblingCategoryIds = [];
+            $parentId = $product->category->parent_id;
+
+            if ($parentId !== null) {
+                $siblingCategoryIds = DB::table('categories')
+                    ->where('parent_id', $parentId)
+                    ->pluck('id')
+                    ->all();
+                $siblingCategoryIds[] = $parentId;
+            }
+
+            $avgRatings = DB::table('reviews')
+                ->where('is_visible', true)
+                ->select('product_id', DB::raw('AVG(rating) AS avg_rating'))
+                ->groupBy('product_id')
+                ->pluck('avg_rating', 'product_id')
+                ->all();
+
+            $basePrice = $product->finalPrice();
+            $minPrice = (int) round($basePrice * 0.7);
+            $maxPrice = (int) round($basePrice * 1.3);
+
+            $candidates = DB::table('products')
+                ->where('is_active', true)
+                ->whereNotIn('id', $excludeIds)
+                ->select('id', 'category_id', 'price', 'sale_price', 'is_featured')
+                ->get();
+
+            $scored = [];
+
+            foreach ($candidates as $item) {
+                $score = 0;
+
+                if ((int) $item->category_id === (int) $product->category_id) {
+                    $score += 50;
+                } elseif (in_array((int) $item->category_id, $siblingCategoryIds, true)) {
+                    $score += 25;
+                }
+
+                $itemPrice = ($item->sale_price !== null && (int) $item->sale_price < (int) $item->price)
+                    ? (int) $item->sale_price
+                    : (int) $item->price;
+
+                if ($itemPrice >= $minPrice && $itemPrice <= $maxPrice) {
+                    $score += 20;
+                }
+
+                if (isset($inStockMap[$item->id])) {
+                    $score += 15;
+                }
+
+                if (isset($avgRatings[$item->id]) && (float) $avgRatings[$item->id] >= 4.0) {
+                    $score += 10;
+                }
+
+                $isOnSale = $item->sale_price !== null && (int) $item->sale_price < (int) $item->price;
+
+                if ($isOnSale || (bool) $item->is_featured) {
+                    $score += 5;
+                }
+
+                $scored[] = [
+                    'id' => (int) $item->id,
+                    'score' => $score,
+                ];
+            }
+
+            // Xếp điểm giảm dần; bằng điểm thì sản phẩm mới hơn (id lớn hơn) đứng trước
+            usort($scored, function (array $a, array $b): int {
+                if ($a['score'] !== $b['score']) {
+                    return $b['score'] <=> $a['score'];
+                }
+
+                return $b['id'] <=> $a['id'];
+            });
+
+            $needed = $limit - count($recommendedIds);
+
+            foreach (array_slice($scored, 0, $needed) as $row) {
+                $recommendedIds[] = $row['id'];
+            }
+        }
+
+        return Product::findInOrder($recommendedIds);
     }
 }

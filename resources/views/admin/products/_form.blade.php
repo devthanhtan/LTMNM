@@ -61,6 +61,9 @@
 
             @if ($isEditing && $product->images->isNotEmpty())
                 <ul class="image-manager" aria-label="Ảnh hiện có, ảnh đầu tiên là ảnh đại diện">
+                    @php
+                        $variantColors = $product->variants->pluck('color')->unique()->values();
+                    @endphp
                     @foreach ($product->images as $image)
                         <li class="image-manager__item">
                             <img src="{{ $image->url() }}" alt="Ảnh {{ $loop->iteration }} của {{ $product->name }}" width="150" height="200" loading="lazy">
@@ -68,6 +71,14 @@
                             <div class="image-manager__tools">
                                 <button type="submit" form="delete-image-{{ $image->id }}" class="admin-icon-btn admin-icon-btn--danger" aria-label="Xóa ảnh {{ $loop->iteration }}" title="Xóa ảnh"><i class="bi bi-trash3" aria-hidden="true"></i></button>
                             </div>
+                            @if ($variantColors->isNotEmpty())
+                                <select name="image_colors[{{ $image->id }}]" class="form-select form-select-sm mt-1" aria-label="Màu của ảnh {{ $loop->iteration }}">
+                                    <option value="">Mọi màu</option>
+                                    @foreach ($variantColors as $vColor)
+                                        <option value="{{ $vColor }}" @selected($image->color === $vColor)>{{ $vColor }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
                         </li>
                     @endforeach
                 </ul>
@@ -124,7 +135,12 @@
 {{-- Form xóa từng ảnh, nằm NGOÀI form sản phẩm; nút xóa bên trên trỏ tới đây bằng thuộc tính form="delete-image-..." --}}
 @if ($isEditing)
     @foreach ($product->images as $image)
-        <form id="delete-image-{{ $image->id }}" method="POST" action="{{ route('admin.products.images.destroy', $image) }}" class="d-none" onsubmit="return confirm('Xóa ảnh này? File ảnh tải lên sẽ bị xóa khỏi máy chủ.')">
+        <form id="delete-image-{{ $image->id }}" method="POST" action="{{ route('admin.products.images.destroy', $image) }}" class="d-none"
+            data-confirm="Bạn có chắc muốn xóa ảnh sản phẩm này?"
+            data-confirm-title="Xóa ảnh sản phẩm"
+            data-confirm-note="File ảnh tải lên sẽ bị xóa khỏi máy chủ và không thể hoàn tác."
+            data-confirm-ok="Xóa ảnh"
+            data-confirm-danger="1">
             @csrf
             @method('DELETE')
         </form>

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Client\AccountController;
 use App\Http\Controllers\Client\CartController;
@@ -66,7 +67,18 @@ Route::middleware('guest')->group(function () {
     // throttle:5,1,dang-nhap = mỗi máy gửi form đăng nhập tối đa 5 lần/phút, quá thì nhận trang lỗi 429 (chống dò mật khẩu)
     Route::post('/dang-nhap', [LoginController::class, 'store'])->middleware('throttle:5,1,dang-nhap')->name('login.store');
     Route::get('/dang-ky', [RegisterController::class, 'create'])->name('register');
-    Route::post('/dang-ky', [RegisterController::class, 'store'])->name('register.store');
+    Route::post('/dang-ky', [RegisterController::class, 'store'])->middleware('throttle:5,1,dang-ky-otp')->name('register.store');
+    Route::get('/dang-ky/xac-minh-otp', [RegisterController::class, 'showOtp'])->name('register.otp');
+    Route::post('/dang-ky/xac-minh-otp', [RegisterController::class, 'verifyOtp'])->middleware('throttle:10,1,xac-minh-dang-ky')->name('register.otp.verify');
+    Route::post('/dang-ky/gui-lai-otp', [RegisterController::class, 'resendOtp'])->middleware('throttle:3,1,gui-lai-otp-dang-ky')->name('register.otp.resend');
+
+    Route::get('/quen-mat-khau', [PasswordResetController::class, 'create'])->name('password.request');
+    Route::post('/quen-mat-khau', [PasswordResetController::class, 'sendOtp'])->middleware('throttle:5,1,quen-mat-khau')->name('password.email');
+    Route::get('/quen-mat-khau/xac-minh-otp', [PasswordResetController::class, 'showOtp'])->name('password.otp');
+    Route::post('/quen-mat-khau/xac-minh-otp', [PasswordResetController::class, 'verifyOtp'])->middleware('throttle:15,1,xac-minh-otp-quen-mk')->name('password.otp.verify');
+    Route::get('/quen-mat-khau/dat-lai', [PasswordResetController::class, 'showReset'])->name('password.reset');
+    Route::post('/quen-mat-khau/dat-lai', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1,dat-lai-mat-khau')->name('password.update');
+    Route::post('/quen-mat-khau/gui-lai-otp', [PasswordResetController::class, 'resendOtp'])->middleware('throttle:3,1,gui-lai-otp-quen-mk')->name('password.resend');
 });
 
 // Đăng xuất bằng POST (có CSRF) chứ không phải link GET, để trang web khác không thể
@@ -88,6 +100,7 @@ Route::middleware('auth')->group(function () {
     // {order:code}: tìm đơn theo mã (BL261015K7Q2M) thay vì id 1, 2, 3 để người khác không đoán được số đơn.
     // Quyền xem, hủy (đúng chủ đơn) do controller kiểm tra bằng OrderPolicy, sai thì nhận lỗi 403
     Route::get('/dat-hang-thanh-cong/{order:code}', [CheckoutController::class, 'success'])->name('checkout.success');
+    Route::get('/dat-hang-thanh-cong/{order:code}/trang-thai', [CheckoutController::class, 'paymentStatus'])->name('checkout.payment-status');
 
     Route::get('/tai-khoan/don-hang', [OrderController::class, 'index'])->name('account.orders.index');
     Route::get('/tai-khoan/don-hang/{order:code}', [OrderController::class, 'show'])->name('account.orders.show');

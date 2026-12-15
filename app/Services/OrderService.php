@@ -255,6 +255,10 @@ class OrderService
             // Khóa dòng đơn: khách hủy đúng lúc admin bấm "Đánh dấu đã thanh toán" thì kiểm tra trên trạng thái mới nhất
             $order = Order::lockForUpdate()->findOrFail($order->id);
 
+            if ($order->payment_method !== 'bank_transfer') {
+                throw new Exception('Chỉ đánh dấu thanh toán thủ công cho đơn chuyển khoản. Đơn COD sẽ tự đánh dấu khi hoàn thành.');
+            }
+
             if ($order->status === 'cancelled') {
                 throw new Exception('Đơn đã hủy nên không đánh dấu thanh toán được.');
             }

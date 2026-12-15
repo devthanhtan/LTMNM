@@ -31,7 +31,7 @@
                     <x-input name="password" type="password" label="Mật khẩu" required autocomplete="new-password" help="Tối thiểu 8 ký tự." />
                     <x-input name="password_confirmation" type="password" label="Nhập lại mật khẩu" required autocomplete="new-password" />
 
-                    <button type="submit" class="btn-bloom btn-bloom--block">Tạo tài khoản</button>
+                    <button type="submit" class="btn-bloom btn-bloom--block">Gửi mã OTP xác minh</button>
                 </form>
 
                 <p class="auth-card__switch">Đã có tài khoản? <a href="{{ route('login') }}" class="link-underline">Đăng nhập</a></p>

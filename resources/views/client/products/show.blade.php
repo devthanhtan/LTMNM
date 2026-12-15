@@ -35,14 +35,31 @@
         <x-breadcrumb :items="$breadcrumb" />
 
         <div class="product-detail__layout">
-            {{-- Bấm ảnh nhỏ thì đổi ảnh lớn bằng onclick, giống bài đổi ảnh của Lab 3 --}}
+            {{-- Ảnh lớn kèm 2 nút chuyển ảnh trái/phải và dãy ảnh nhỏ bên dưới --}}
             <div class="product-gallery">
-                <img src="{{ $mainImageUrl }}" alt="{{ $product->name }}" id="mainImage" class="product-gallery__main" width="600" height="800" fetchpriority="high">
+                <div class="product-gallery__stage">
+                    <img src="{{ $mainImageUrl }}" alt="{{ $product->name }}" id="mainImage" class="product-gallery__main" width="600" height="800" fetchpriority="high">
+
+                    @if ($product->images->count() > 1)
+                        <button type="button" class="product-gallery__nav product-gallery__nav--prev" id="galleryPrevBtn" aria-label="Xem ảnh trước">
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="product-gallery__nav product-gallery__nav--next" id="galleryNextBtn" aria-label="Xem ảnh tiếp theo">
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                        </button>
+                        <span class="product-gallery__counter" id="galleryCounter" aria-live="polite">1 / {{ $product->images->count() }}</span>
+                    @endif
+                </div>
 
                 @if ($product->images->count() > 1)
                     <div class="product-gallery__thumbs">
                         @foreach ($product->images as $image)
-                            <button type="button" class="product-gallery__thumb" onclick="document.getElementById('mainImage').src = '{{ $image->url() }}'" aria-label="Xem ảnh {{ $loop->iteration }}">
+                            <button type="button"
+                                @class(['product-gallery__thumb', 'is-active' => $loop->first])
+                                data-image-url="{{ $image->url() }}"
+                                data-image-color="{{ $image->color ?? '' }}"
+                                data-image-index="{{ $loop->index }}"
+                                aria-label="Xem ảnh {{ $loop->iteration }}">
                                 <img src="{{ $image->url() }}" alt="" width="120" height="160" loading="lazy">
                             </button>
                         @endforeach
@@ -68,9 +85,14 @@
 
                     @include('client.products._variant-picker', ['product' => $product])
 
+                    @php
+                        $distinctSizes = $product->variants->pluck('size')->unique()->values()->all();
+                        $isAccessoryNoSize = count($distinctSizes) === 1 && $distinctSizes[0] === 'Free';
+                    @endphp
+
                     <ul class="product-info__perks">
                         <li><i class="bi bi-truck" aria-hidden="true"></i> Miễn phí giao hàng cho đơn từ {{ format_vnd(config('shop.free_ship_threshold')) }}</li>
-                        <li><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Đổi size miễn phí trong 7 ngày</li>
+                        <li><i class="bi bi-arrow-repeat" aria-hidden="true"></i> {{ $isAccessoryNoSize ? 'Đổi trả miễn phí trong 7 ngày' : 'Đổi size miễn phí trong 7 ngày' }}</li>
                         <li><i class="bi bi-shield-check" aria-hidden="true"></i> Thanh toán khi nhận hàng hoặc chuyển khoản VietQR</li>
                     </ul>
 
@@ -79,9 +101,11 @@
                             $sections = [
                                 'description' => ['title' => 'Mô tả', 'open' => true],
                                 'material' => ['title' => 'Chất liệu & bảo quản', 'open' => false],
-                                'size' => ['title' => 'Bảng size', 'open' => false],
-                                'return' => ['title' => 'Giao hàng & đổi trả', 'open' => false],
                             ];
+                            if (! $isAccessoryNoSize) {
+                                $sections['size'] = ['title' => 'Bảng size', 'open' => false];
+                            }
+                            $sections['return'] = ['title' => 'Giao hàng & đổi trả', 'open' => false];
                         @endphp
                         @foreach ($sections as $key => $section)
                             <div class="accordion-item">

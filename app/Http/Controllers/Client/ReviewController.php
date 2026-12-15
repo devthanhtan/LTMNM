@@ -15,6 +15,8 @@ class ReviewController extends Controller
 {
     public function store(ReviewRequest $request, Product $product): RedirectResponse
     {
+        abort_unless($product->is_active, 404);
+
         // ReviewPolicy::create: đã nhận hàng (có đơn hoàn thành chứa sản phẩm) và chưa đánh giá sản phẩm này
         abort_unless($request->user()->can('create', [Review::class, $product]), 403);
 
@@ -31,6 +33,8 @@ class ReviewController extends Controller
 
     public function update(ReviewRequest $request, Review $review): RedirectResponse
     {
+        abort_unless($review->product !== null && $review->product->is_active, 404);
+
         // ReviewPolicy::update: chỉ sửa được đánh giá của chính mình
         abort_unless($request->user()->can('update', $review), 403);
 

@@ -30,9 +30,12 @@
                     <x-input name="email" type="email" label="Email" required autocomplete="email" autofocus placeholder="ban@email.com" />
                     <x-input name="password" type="password" label="Mật khẩu" required autocomplete="current-password" />
 
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="remember" id="remember" value="1" @checked(old('remember'))>
-                        <label class="form-check-label" for="remember">Ghi nhớ đăng nhập</label>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="form-check m-0">
+                            <input class="form-check-input" type="checkbox" name="remember" id="remember" value="1" @checked(old('remember'))>
+                            <label class="form-check-label" for="remember">Ghi nhớ đăng nhập</label>
+                        </div>
+                        <a href="{{ route('password.request') }}" class="link-underline">Quên mật khẩu?</a>
                     </div>
 
                     <button type="submit" class="btn-bloom btn-bloom--block">Đăng nhập</button>

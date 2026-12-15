@@ -40,8 +40,12 @@ class ProductVariantController extends Controller
             return back()->withErrors(['color' => "Sản phẩm đã có biến thể size {$size} màu {$color}."])->withInput();
         }
 
-        // SKU tự ghép: BL + mã sản phẩm đủ 3 chữ số + size + tên màu viết liền không dấu, VD BL007-M-HONGPHAN
-        $sku = 'BL'.str_pad($product->id, 3, '0', STR_PAD_LEFT).'-'.$size.'-'.strtoupper(Str::slug($color, ''));
+        // SKU tự ghép: BL + mã sản phẩm đủ 3 chữ số + size + tên màu viết liền không dấu, VD BL007-M-HONGPHAN.
+        // Cắt ngắn phần tên màu để kể cả khi trùng cần nối thêm -timestamp vẫn nằm gọn trong 50 ký tự của cột sku.
+        $prefix = 'BL'.str_pad((string) $product->id, 3, '0', STR_PAD_LEFT).'-'.$size.'-';
+        $maxColorLen = max(1, 50 - strlen($prefix) - 11);
+        $colorSlug = substr(strtoupper(Str::slug($color, '')), 0, $maxColorLen);
+        $sku = $prefix.$colorSlug;
 
         // 2 tên màu khác nhau vẫn có thể ra cùng chữ viết liền (VD "Hồng" và "Hong"): trùng thì thêm số giây phía sau
         if (ProductVariant::where('sku', $sku)->exists()) {

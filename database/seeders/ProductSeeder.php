@@ -23,6 +23,12 @@ class ProductSeeder extends Seeder
             $categoryId = $categoriesBySlug[$item['category']] ?? Category::value('id');
             $images = $item['images'] ?? [];
 
+            $firstImagePath = null;
+
+            if (isset($images[0])) {
+                $firstImagePath = is_array($images[0]) ? $images[0]['path'] : $images[0];
+            }
+
             $product = Product::create([
                 'category_id' => $categoryId,
                 'name' => $item['name'],
@@ -31,17 +37,21 @@ class ProductSeeder extends Seeder
                 'material' => $item['material'],
                 'price' => $item['price'],
                 'sale_price' => $item['sale_price'],
-                'thumbnail' => $images[0] ?? null,
+                'thumbnail' => $firstImagePath,
                 'is_featured' => $item['is_featured'],
                 'is_active' => true,
-                'created_at' => now()->subDays(max(1, 60 - $index)),
-                'updated_at' => now()->subDays(max(1, 60 - $index)),
+                'created_at' => now()->subDays(max(1, 75 - $index)),
+                'updated_at' => now()->subDays(max(1, 75 - $index)),
             ]);
 
-            foreach ($images as $order => $path) {
+            foreach ($images as $order => $img) {
+                $path = is_array($img) ? $img['path'] : $img;
+                $imgColor = is_array($img) ? ($img['color'] ?? null) : null;
+
                 ProductImage::create([
                     'product_id' => $product->id,
                     'path' => $path,
+                    'color' => $imgColor,
                     'sort_order' => $order + 1,
                 ]);
             }

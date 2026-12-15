@@ -105,28 +105,32 @@ class BackupController extends Controller
         $executed = 0;
 
         // Đọc từng dòng, gom lại thành câu lệnh; dòng kết thúc bằng dấu ; là hết một câu thì chạy câu đó.
-        // VÌ SAO chạy từng câu: câu nào lỗi thì Laravel báo lỗi ngay ở câu đó, không lặng lẽ bỏ qua phần còn lại
-        foreach (file($path) as $line) {
-            $trimmed = trim($line);
+        // Bọc trong try/finally để luôn bật lại FOREIGN_KEY_CHECKS = 1 dù có câu lệnh lỗi giữa chừng.
+        try {
+            foreach (file($path) as $line) {
+                $trimmed = trim($line);
 
-            // Bỏ dòng trống và dòng chú thích "--" nằm giữa các câu lệnh
-            if ($statement === '' && ($trimmed === '' || str_starts_with($trimmed, '--'))) {
-                continue;
-            }
-
-            $statement .= $line;
-
-            if (str_ends_with($trimmed, ';')) {
-                try {
-                    DB::unprepared($statement);
-                } catch (Exception $e) {
-                    return back()->with('error', 'Phục hồi dừng ở câu lệnh thứ '.($executed + 1).': '.Str::limit($e->getMessage(), 200)
-                        .' Dữ liệu trước khi phục hồi đã được lưu ở file '.$safetyFile.'.');
+                // Bỏ dòng trống và dòng chú thích "--" nằm giữa các câu lệnh
+                if ($statement === '' && ($trimmed === '' || str_starts_with($trimmed, '--'))) {
+                    continue;
                 }
 
-                $statement = '';
-                $executed++;
+                $statement .= $line;
+
+                if (str_ends_with($trimmed, ';')) {
+                    try {
+                        DB::unprepared($statement);
+                    } catch (Exception $e) {
+                        return back()->with('error', 'Phục hồi dừng ở câu lệnh thứ '.($executed + 1).': '.Str::limit($e->getMessage(), 200)
+                            .' Dữ liệu trước khi phục hồi đã được lưu ở file '.$safetyFile.'.');
+                    }
+
+                    $statement = '';
+                    $executed++;
+                }
             }
+        } finally {
+            DB::unprepared('SET FOREIGN_KEY_CHECKS = 1');
         }
 
         return back()->with('success', "Đã phục hồi dữ liệu từ {$file} ({$executed} câu lệnh). Dữ liệu cũ được lưu ở file {$safetyFile}.");

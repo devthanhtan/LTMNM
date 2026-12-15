@@ -105,7 +105,10 @@
                 @elseif (count($forwardStatuses) > 0)
                     <div class="status-actions">
                         @foreach ($forwardStatuses as $next)
-                            <form method="POST" action="{{ route('admin.orders.status', $order) }}" onsubmit="return confirm('Chuyển đơn {{ $order->code }} sang “{{ \App\Models\Order::STATUSES[$next]['label'] }}”?')">
+                            <form method="POST" action="{{ route('admin.orders.status', $order) }}"
+                                data-confirm="Chuyển đơn {{ $order->code }} sang “{{ \App\Models\Order::STATUSES[$next]['label'] }}”?"
+                                data-confirm-title="Chuyển trạng thái đơn hàng"
+                                data-confirm-ok="Xác nhận">
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="status" value="{{ $next }}">
@@ -120,7 +123,12 @@
                 @endif
 
                 @if ($canCancel)
-                    <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="status-cancel" onsubmit="return confirm('Hủy đơn {{ $order->code }}? Hàng sẽ được hoàn lại kho.{{ $order->is_paid ? ' Khách đã thanh toán '.format_vnd($order->total).', nhớ hoàn tiền cho khách.' : '' }}')">
+                    <form method="POST" action="{{ route('admin.orders.status', $order) }}" class="status-cancel"
+                        data-confirm="Bạn có chắc muốn hủy đơn {{ $order->code }}?"
+                        data-confirm-title="Hủy đơn hàng & hoàn kho"
+                        data-confirm-note="Hàng sẽ được hoàn lại kho.{{ $order->is_paid ? ' Khách đã thanh toán '.format_vnd($order->total).', nhớ hoàn tiền cho khách.' : '' }}"
+                        data-confirm-ok="Hủy đơn này"
+                        data-confirm-danger="1">
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="status" value="cancelled">
@@ -145,13 +153,19 @@
                 @endif
 
                 @if (! $order->is_paid && $order->status !== 'cancelled')
-                    <form method="POST" action="{{ route('admin.orders.paid', $order) }}" class="mt-3" onsubmit="return confirm('Xác nhận đã nhận đủ {{ format_vnd($order->total) }} cho đơn {{ $order->code }}?')">
-                        @csrf
-                        @method('PATCH')
-                        <button type="submit" class="btn-bloom btn-bloom--block btn-bloom--sm">Đánh dấu đã thanh toán</button>
-                    </form>
                     @if ($order->payment_method === 'bank_transfer')
+                        <form method="POST" action="{{ route('admin.orders.paid', $order) }}" class="mt-3"
+                            data-confirm="Xác nhận đã nhận đủ {{ format_vnd($order->total) }} cho đơn {{ $order->code }}?"
+                            data-confirm-title="Đánh dấu đã nhận tiền"
+                            data-confirm-note="Vui lòng đối chiếu đúng nội dung chuyển khoản {{ $order->code }} trước khi xác nhận."
+                            data-confirm-ok="Đã nhận tiền">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="btn-bloom btn-bloom--block btn-bloom--sm">Đánh dấu đã thanh toán</button>
+                        </form>
                         <p class="field__help mt-2">Đối chiếu sao kê ngân hàng: nội dung chuyển khoản phải là <strong>{{ $order->code }}</strong>.</p>
+                    @else
+                        <p class="field__help mt-2">Đơn thanh toán khi nhận hàng (COD) sẽ tự đánh dấu đã thanh toán khi chuyển sang trạng thái Hoàn thành.</p>
                     @endif
                 @endif
             </section>
